@@ -276,6 +276,17 @@
     .spacer { height:12px; }
     .empty { padding:14px; border:1px dashed var(--line); border-radius:13px; color:var(--muted); text-align:center; }
     .map-link { color:var(--pine); font-weight:700; }
+    .admin-grid { display:grid; gap:12px; }
+    .admin-card { padding:14px; border:1px solid var(--line); border-radius:15px; background:#0b2140; }
+    .admin-card h3 { margin:0 0 8px; font-size:16px; }
+    .admin-card p { margin:5px 0; overflow-wrap:anywhere; }
+    .admin-media { display:block; width:min(100%,320px); max-height:360px; object-fit:contain; margin:10px auto; border-radius:12px; background:#071a33; }
+    .admin-subnav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:10px 0 14px; }
+    .admin-subnav button { margin:0; padding:9px 5px; font-size:12px; }
+    .admin-inline { display:flex; gap:8px; align-items:center; }
+    .admin-inline > * { min-width:0; flex:1; }
+    .tabs.admin-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .tabs.admin-tabs .tab-label { font-size:9px; }
     @keyframes rise-in { from { opacity:0; transform:translateY(11px); } to { opacity:1; transform:translateY(0); } }
     @keyframes twinkle { 50% { transform:rotate(18deg) scale(1.16); opacity:.68; } }
     @keyframes music-pulse { 50% { box-shadow:0 0 0 5px rgba(34,158,217,.16); } }
@@ -346,6 +357,8 @@
   let melodyIndex = 0;
   let bootstrap;
   let activeTab = 'home';
+  let adminSection = 'reviews';
+  let adminDashboard;
   let notice = '';
   let noticeIsError = false;
 
@@ -549,6 +562,41 @@
   };
   const refreshBootstrap = async () => {
     bootstrap = await api('/api/bootstrap');
+  };
+  const refreshAdminDashboard = async () => {
+    adminDashboard = await api('/api/admin/dashboard');
+  };
+  const submitAdminAction = async (path, data) => {
+    await api(path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data),
+    });
+    await refreshBootstrap();
+    await refreshAdminDashboard();
+  };
+  const attachProtectedMedia = async (url, container, alt = 'Chek') => {
+    try {
+      const response = await fetch(url, {headers});
+      if (!response.ok) throw new Error(await response.text() || 'Faylni yuklab bo‘lmadi.');
+      const file = await response.blob();
+      const objectUrl = URL.createObjectURL(file);
+      if (file.type.startsWith('image/')) {
+        const image = el('img');
+        image.className = 'admin-media';
+        image.alt = alt;
+        image.src = objectUrl;
+        container.append(image);
+      } else {
+        const link = el('a', '📎 Faylni ko‘rish yoki yuklab olish', 'map-link');
+        link.href = objectUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        container.append(link);
+      }
+    } catch (error) {
+      showInline(container, `Faylni yuklab bo‘lmadi: ${error.message}`);
+    }
   };
   const mediaElement = (profile) => {
     const media = el((profile.mime_type || '').startsWith('video/') ? 'video' : 'img');
@@ -937,19 +985,309 @@
     panel.append(courierOrders);
     return panel;
   };
-  const setTab = (tab) => {
+  const renderAdminReviews = (panel) => {
+    panel.append(el('h3', 'To‘lov tasdiqlari'));
+    if (!adminDashboard.payments.length) panel.append(el('div', 'Kutilayotgan chek yo‘q.', 'empty'));
+    for (const payment of adminDashboard.payments) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', payment.type === 'courier_fee'
+        ? '🎅 Kuryerlik boji'
+        : `🧾 Buyurtma #${payment.order_id} to‘lovi`));
+      card.append(el('p', `To‘lovchi: ${payment.payer}${payment.route ? ` · ${payment.route}` : ''}`));
+      card.append(el('p', `Summa: ${payment.amount} so‘m · Holat: ${payment.status}`));
+      attachProtectedMedia(payment.receipt_url, card, 'Yuborilgan to‘lov cheki');
+      const actions = el('div', undefined, 'actions');
+      actions.append(button('✅ Tasdiqlash', async () => {
+        try {
+          await submitAdminAction('/api/admin/review', {
+            type: payment.type,
+            id: payment.id,
+            decision: 'approve',
+          });
+          notice = 'To‘lov admin tomonidan tasdiqlandi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }));
+      actions.append(button('❌ Rad etish', async () => {
+        if (!window.confirm('Ushbu to‘lov chekini rad etasizmi?')) return;
+        try {
+          await submitAdminAction('/api/admin/review', {
+            type: payment.type,
+            id: payment.id,
+            decision: 'reject',
+          });
+          notice = 'Chek rad etildi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }, 'secondary'));
+      card.append(actions);
+      panel.append(card);
+    }
+
+    panel.append(el('h3', 'Qorbobo profillari'));
+    if (!adminDashboard.profiles.length) panel.append(el('div', 'Tasdiqlashni kutayotgan profil yo‘q.', 'empty'));
+    for (const profile of adminDashboard.profiles) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', `${profile.name} · ${profile.route}`));
+      card.append(el('p', `Telefon: ${profile.phone} · Rang: ${profile.color}`));
+      card.append(el('p', `Manzil: ${profile.address}`));
+      card.append(el('p', `Ish hududlari: ${profile.areas.join(', ') || '—'}`));
+      if (profile.route === 'Qorbobo va Qorqiz') {
+        card.append(el('p', `Qorqiz: ${profile.qorqiz_name} ${profile.qorqiz_surname} · ${profile.qorqiz_phone}`));
+      }
+      for (const photo of profile.photos) attachProtectedMedia(photo.url, card, profile.name);
+      const actions = el('div', undefined, 'actions');
+      for (const [decision, label, cls] of [
+        ['approve', '✅ Profilni tasdiqlash', ''],
+        ['reject', '❌ Arizani rad etish', 'secondary'],
+      ]) {
+        actions.append(button(label, async () => {
+          if (decision === 'reject' && !window.confirm('Ushbu profil arizasini rad etasizmi?')) return;
+          try {
+            await submitAdminAction('/api/admin/review', {
+              type: 'courier_profile',
+              id: profile.id,
+              decision,
+            });
+            notice = decision === 'approve' ? 'Profil tasdiqlandi.' : 'Ariza rad etildi.';
+            noticeIsError = false;
+            render();
+          } catch (error) {
+            showInline(card, error.message);
+          }
+        }, cls));
+      }
+      card.append(actions);
+      panel.append(card);
+    }
+  };
+  const renderAdminOrders = (panel) => {
+    panel.append(el('h3', 'Faol buyurtmalar'));
+    if (!adminDashboard.orders.length) panel.append(el('div', 'Faol buyurtma yo‘q.', 'empty'));
+    for (const order of adminDashboard.orders) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', `🎁 Buyurtma #${order.id} · ${order.status}`));
+      card.append(el('p', `${order.service_type} · ${order.area} · ${order.color}`));
+      card.append(el('p', `${order.date_time} · ${order.address}`));
+      card.append(el('p', `Buyurtmachi: ${order.customer_name || ''} · ${order.phone || ''}`));
+      card.append(el('p', `To‘lovlar: buyurtmachi ${order.buyer_payment_status}, Qorbobo ${order.recipient_payment_status}`));
+      if (order.latitude !== null && order.longitude !== null) {
+        const map = el('a', '📍 Lokatsiya', 'map-link');
+        map.href = `https://maps.google.com/?q=${order.latitude},${order.longitude}`;
+        map.target = '_blank';
+        map.rel = 'noopener noreferrer';
+        card.append(map);
+      }
+      if (!order.courier_id && order.buyer_payment_status === 'Tasdiqlandi'
+          && order.status === 'Ijrochi kutilmoqda') {
+        const eligible = adminDashboard.couriers.filter(profile =>
+          profile.route === order.service_type && profile.areas.includes(order.area));
+        if (eligible.length) {
+          const select = makeSelect(eligible.map(profile => ({
+            value: String(profile.id),
+            label: `${profile.name} · ${profile.color}`,
+          })), 'Qorboboni tanlang');
+          const assign = button('Qorboboni biriktirish', async () => {
+            if (!select.value) return showInline(card, 'Avval Qorboboni tanlang.');
+            try {
+              await submitAdminAction(`/api/admin/orders/${order.id}/assign`, {
+                profile_id: Number(select.value),
+              });
+              notice = `Buyurtma #${order.id} uchun Qorbobo biriktirildi.`;
+              noticeIsError = false;
+              render();
+            } catch (error) {
+              showInline(card, error.message);
+            }
+          });
+          card.append(makeField('Ijrochi biriktirish', select), assign);
+        } else {
+          card.append(el('div', 'Bu hudud va xizmat turi uchun tasdiqlangan Qorbobo yo‘q.', 'notice'));
+        }
+      }
+      panel.append(card);
+    }
+  };
+  const renderAdminCouriers = (panel) => {
+    panel.append(el('h3', 'Tasdiqlangan Qorbobolar'));
+    if (!adminDashboard.couriers.length) panel.append(el('div', 'Tasdiqlangan profil yo‘q.', 'empty'));
+    for (const profile of adminDashboard.couriers) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', `${profile.name} · ${profile.route}`));
+      card.append(el('p', `Telefon: ${profile.phone} · Rang: ${profile.color}`));
+      card.append(el('p', `Hududlar: ${profile.areas.join(', ') || '—'}`));
+      card.append(button('Profilni faolsizlantirish', async () => {
+        if (!window.confirm(`${profile.name} profilini faolsizlantirasizmi?`)) return;
+        try {
+          await submitAdminAction(`/api/admin/profiles/${profile.id}/disable`, {});
+          notice = 'Profil faolsizlantirildi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }, 'secondary'));
+      panel.append(card);
+    }
+  };
+  const renderAdminSettings = (panel) => {
+    panel.append(el('h3', 'To‘lov sozlamalari'));
+    const feeForm = el('form');
+    const amount = el('input');
+    amount.type = 'number';
+    amount.min = '1';
+    amount.step = '1';
+    amount.value = String(adminDashboard.fee.amount || '');
+    const details = el('textarea');
+    details.maxLength = 300;
+    details.value = adminDashboard.fee.details || '';
+    feeForm.append(makeField('Bir martalik boj summasi (so‘m)', amount),
+      makeField('Karta ma’lumoti', details));
+    const saveFee = el('button', 'To‘lov ma’lumotlarini saqlash');
+    saveFee.type = 'submit';
+    feeForm.append(saveFee);
+    feeForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      try {
+        await submitAdminAction('/api/admin/settings', {
+          amount: Number(amount.value),
+          details: details.value.trim(),
+        });
+        notice = 'To‘lov sozlamalari saqlandi.';
+        noticeIsError = false;
+        render();
+      } catch (error) {
+        showInline(feeForm, error.message);
+      }
+    });
+    panel.append(feeForm, el('h3', 'Xizmat hududlari'));
+    for (const area of adminDashboard.areas) {
+      const row = el('div', undefined, 'admin-inline');
+      const name = el('input');
+      name.value = area.name;
+      name.maxLength = 80;
+      row.append(name,
+        button('Saqlash', async () => {
+          try {
+            await submitAdminAction('/api/admin/areas', {
+              action: 'edit',
+              id: area.area_id,
+              name: name.value.trim(),
+            });
+            notice = 'Hudud yangilandi.';
+            noticeIsError = false;
+            render();
+          } catch (error) {
+            showInline(row, error.message);
+          }
+        }),
+        button('O‘chirish', async () => {
+          if (!window.confirm(`“${area.name}” hududini o‘chirasizmi?`)) return;
+          try {
+            await submitAdminAction('/api/admin/areas', {action: 'delete', id: area.area_id});
+            notice = 'Hudud o‘chirildi.';
+            noticeIsError = false;
+            render();
+          } catch (error) {
+            showInline(row, error.message);
+          }
+        }, 'secondary'));
+      panel.append(row);
+    }
+    const areaForm = el('form');
+    const newArea = el('input');
+    newArea.maxLength = 80;
+    newArea.placeholder = 'Yangi hudud nomi';
+    areaForm.append(makeField('Hudud qo‘shish', newArea));
+    const addArea = el('button', 'Hududni qo‘shish');
+    addArea.type = 'submit';
+    areaForm.append(addArea);
+    areaForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      try {
+        await submitAdminAction('/api/admin/areas', {action: 'add', name: newArea.value.trim()});
+        notice = 'Hudud qo‘shildi.';
+        noticeIsError = false;
+        render();
+      } catch (error) {
+        showInline(areaForm, error.message);
+      }
+    });
+    panel.append(areaForm);
+  };
+  const renderAdmin = () => {
+    const panel = el('section', undefined, 'panel');
+    panel.append(el('h2', '🛠 Admin boshqaruvi'));
+    if (!adminDashboard) {
+      panel.append(button('Ma’lumotlarni yuklash', async () => {
+        try {
+          await refreshAdminDashboard();
+          render();
+        } catch (error) {
+          showInline(panel, error.message);
+        }
+      }));
+      return panel;
+    }
+    panel.append(el('p',
+      `Kutilayotgan chek: ${adminDashboard.payments.length} · Profil: ${adminDashboard.profiles.length} · Faol buyurtma: ${adminDashboard.orders.length}`));
+    const sections = [
+      ['reviews', 'Tekshiruv'],
+      ['orders', 'Buyurtmalar'],
+      ['couriers', 'Qorbobolar'],
+      ['settings', 'Sozlamalar'],
+    ];
+    const subnav = el('div', undefined, 'admin-subnav');
+    for (const [section, label] of sections) {
+      subnav.append(button(label, () => {
+        adminSection = section;
+        render();
+      }, adminSection === section ? '' : 'secondary'));
+    }
+    panel.append(subnav);
+    if (adminSection === 'reviews') renderAdminReviews(panel);
+    else if (adminSection === 'orders') renderAdminOrders(panel);
+    else if (adminSection === 'couriers') renderAdminCouriers(panel);
+    else renderAdminSettings(panel);
+    panel.append(button('🔄 Yangilash', async () => {
+      try {
+        await refreshAdminDashboard();
+        render();
+      } catch (error) {
+        showInline(panel, error.message);
+      }
+    }, 'secondary'));
+    return panel;
+  };
+  const setTab = async (tab) => {
     activeTab = tab;
     notice = '';
+    if (tab === 'admin') {
+      try {
+        await refreshAdminDashboard();
+      } catch (error) {
+        notice = error.message;
+        noticeIsError = true;
+      }
+    }
     render();
   };
   const render = () => {
     const nav = el('nav', undefined, 'tabs');
+    if (bootstrap.is_admin) nav.classList.add('admin-tabs');
     const views = [
       ['home', '🏠', 'Bosh sahifa'],
       ['order', '🎁', 'Buyurtma'],
       ['courier', '🎅', 'Kuryer'],
       ['activity', '📋', 'Faoliyatlar'],
     ];
+    if (bootstrap.is_admin) views.push(['admin', '🛠', 'Admin']);
     for (const [tab, icon, title] of views) {
       const tabButton = button('', () => setTab(tab), activeTab === tab ? 'active' : '');
       tabButton.setAttribute('aria-label', title);
@@ -960,6 +1298,7 @@
     if (activeTab === 'order') content = renderOrderForm();
     else if (activeTab === 'courier') content = renderCourierForm();
     else if (activeTab === 'activity') content = renderActivity();
+    else if (activeTab === 'admin' && bootstrap.is_admin) content = renderAdmin();
     else content = renderHome();
     root.classList.remove('loading');
     root.replaceChildren(nav);
@@ -967,9 +1306,13 @@
     root.append(content);
   };
   const load = async () => {
-    if (!tg || !initData) return showError('Bu Mini App’ni Telegram bot ichidan oching.');
+    if (!tg || !initData) return showError('Telegram sessiyasi tasdiqlanmadi.');
     try {
       await refreshBootstrap();
+      const requestedTab = new URLSearchParams(window.location.search).get('tab');
+      if (bootstrap.is_admin && requestedTab === 'admin') activeTab = 'admin';
+      if (!bootstrap.is_admin && requestedTab === 'admin') activeTab = 'home';
+      if (activeTab === 'admin') await refreshAdminDashboard();
       render();
     } catch (error) {
       showError(`Ma’lumotlarni yuklab bo‘lmadi: ${error.message}`);
