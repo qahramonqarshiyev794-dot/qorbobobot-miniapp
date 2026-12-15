@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#eaf4fb">
+  <title>Qorboboni tanlang</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme:dark;
+      --winter:#071a33;
+      --surface:#10284a;
+      --soft:#17375f;
+      --ink:#f4f8ff;
+      --muted:#b6c8df;
+      --pine:#67b7ef;
+      --berry:#ff7a85;
+      --gold:#edbd55;
+      --line:rgba(174,205,236,.18);
+    }
+    :root[data-theme="dark"] { color-scheme:dark; }
+    * { box-sizing:border-box; }
+    body {
+      min-height:100vh;
+      margin:0;
+      background:
+        radial-gradient(ellipse at 12% 8%,rgba(103,183,239,.16),transparent 38%),
+        radial-gradient(ellipse at 88% 70%,rgba(57,111,173,.12),transparent 42%),
+        linear-gradient(145deg,#061326 0%,#0a2140 58%,#071a33 100%);
+      color:var(--ink);
+      font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    .snowfall-canvas {
+      position:fixed;
+      inset:0;
+      z-index:2;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+    }
+    main {
+      position:relative;
+      z-index:1;
+      max-width:720px;
+      min-height:100vh;
+      margin:auto;
+      padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(100px + env(safe-area-inset-bottom,0px));
+    }
+    .hero {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-height:70px;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:17px;
+      background:var(--surface);
+      box-shadow:0 8px 22px rgba(2,12,28,.28);
+      animation:rise-in .4s both;
+    }
+    .brand-mark {
+      display:grid;
+      flex:0 0 44px;
+      width:44px;
+      height:44px;
+      place-items:center;
+      border-radius:14px;
+      background:var(--soft);
+      color:var(--pine);
+      font-size:22px;
+    }
+    .brand-copy { min-width:0; flex:1; }
+    .music-toggle {
+      display:grid;
+      flex:0 0 38px;
+      width:38px;
+      height:38px;
+      min-height:38px;
+      place-items:center;
+      margin:0;
+      padding:0;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:var(--soft);
+      box-shadow:none;
+      color:var(--pine);
+      font-size:19px;
+      line-height:1;
+    }
+    .music-toggle:hover,.music-toggle:active { transform:none; box-shadow:none; filter:none; }
+    .music-toggle.playing { border-color:var(--pine); background:var(--pine); color:var(--tg-theme-button-text-color,#fff); }
+    .music-toggle.playing { animation:music-pulse 1.4s ease-in-out infinite; }
+    .hero-kicker {
+      margin-bottom:1px;
+      color:var(--pine);
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    h1 { margin:0; color:var(--ink); font-size:17px; line-height:1.25; }
+    .intro { margin:2px 0 0; color:var(--muted); font-size:12px; }
+    .brand-snow { color:var(--pine); font-size:19px; animation:twinkle 3s ease-in-out infinite; }
+    #content { margin-top:14px; }
+    #content > .panel,#content > .notice { animation:rise-in .5s .14s both; }
+    .seasonal-footer {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding:20px 10px 6px;
+      color:var(--muted);
+      font-size:11px;
+    }
+    .seasonal-footer span:first-child,.seasonal-footer span:last-child { color:var(--pine); }
+    .section-heading { margin:0 2px 12px; }
+    .section-heading h2 { margin:0 0 3px; font-size:20px; }
+    .section-heading p { margin:0; }
+    .intro,.subtle { color:var(--tg-theme-hint-color,var(--muted)); }
+    .order-card,.profile,.payment {
+      border:1px solid var(--line);
+      border-radius:19px;
+      background:var(--surface);
+      box-shadow:0 8px 22px rgba(30,67,91,.07);
+    }
+    .order-card { padding:15px 17px; margin:16px 0 19px; border-left:4px solid var(--pine); animation:rise-in .5s both; }
+    .order-card p { margin:5px 0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:14px; margin-top:14px; }
+    .profile { position:relative; padding:9px; cursor:pointer; overflow:hidden; transition:transform .24s,border-color .24s,box-shadow .24s; animation:rise-in .48s both; }
+    .profile:nth-child(2) { animation-delay:.06s; }
+    .profile:nth-child(3) { animation-delay:.12s; }
+    .profile:nth-child(4) { animation-delay:.18s; }
+    .profile::before {
+      position:absolute;
+      z-index:1;
+      inset:-80% 48% -80% -70%;
+      background:linear-gradient(105deg,transparent,rgba(255,255,255,.42),transparent);
+      content:"";
+      pointer-events:none;
+      transform:rotate(20deg) translateX(-120%);
+      transition:transform .75s ease;
+    }
+    .profile:hover { transform:translateY(-4px); box-shadow:0 15px 28px rgba(30,67,91,.15); }
+    .profile:hover::before { transform:rotate(20deg) translateX(340%); }
+    .profile.selected { border:2px solid var(--pine); padding:8px; transform:translateY(-2px); box-shadow:0 0 0 3px rgba(23,104,79,.12); }
+    .profile.selected::after {
+      position:absolute;
+      top:15px;
+      right:14px;
+      padding:5px 9px;
+      border:1px solid rgba(255,255,255,.7);
+      border-radius:999px;
+      background:var(--pine);
+      color:#fff;
+      content:"✓ Tanlandi";
+      font-size:11px;
+      font-weight:800;
+    }
+    .profile img,.profile video { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:13px; background:#e7f1f7; display:block; transition:transform .45s ease; }
+    .profile:hover img,.profile:hover video { transform:scale(1.025); }
+    .profile-name { position:relative; z-index:2; padding:10px 5px 4px; font-weight:750; }
+    .profile-info { position:relative; z-index:2; padding:0 5px 5px; }
+    .profile-detail { margin-top:3px; color:var(--muted); font-size:12px; }
+    .catalog-status { min-height:20px; margin-top:8px; color:var(--muted); font-size:13px; }
+    .chosen { margin-top:19px; }
+    .chosen h2 { font-size:21px; margin:12px 0 9px; }
+    .note {
+      border:1px solid #e8d9b8;
+      border-left:4px solid #d2a64e;
+      border-radius:14px;
+      padding:13px 15px;
+      margin:14px 0;
+      background:rgba(255,249,232,.92);
+      color:#51452f;
+    }
+    .payment { padding:16px 17px; margin:15px 0; border-top:3px solid var(--berry); }
+    .payment h3 { margin:0 0 10px; }
+    .pay-line { overflow-wrap:anywhere; margin:7px 0; }
+    button {
+      appearance:none;
+      border:1px solid rgba(255,255,255,.25);
+      width:100%;
+      border-radius:14px;
+      padding:14px 16px;
+      background:var(--tg-theme-button-color,var(--pine));
+      box-shadow:0 5px 13px rgba(34,158,217,.18);
+      color:var(--tg-theme-button-text-color,#fff);
+      font:750 16px system-ui,sans-serif;
+      margin-top:9px;
+      cursor:pointer;
+      transition:filter .18s,transform .18s,box-shadow .18s;
+    }
+    button:hover { filter:brightness(1.04); transform:translateY(-1px); box-shadow:0 7px 17px rgba(34,158,217,.2); }
+    button:active { transform:translateY(0) scale(.985); }
+    button:focus-visible { outline:3px solid var(--pine); outline-offset:3px; }
+    button.secondary { border:1px solid var(--line); color:var(--ink); background:var(--soft); box-shadow:none; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .error { color:var(--berry); padding:13px 15px; border:1px solid #f0cbd1; border-radius:14px; background:#fff3f4; }
+    .loading { text-align:center; color:var(--muted); padding:30px 8px; }
+    .loading::before { display:block; margin-bottom:8px; color:var(--pine); content:"❄"; font-size:26px; }
+    .tabs {
+      position:fixed;
+      z-index:10;
+      bottom:0;
+      left:50%;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:4px;
+      width:min(100%,720px);
+      margin:0;
+      padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px));
+      border-top:1px solid var(--line);
+      background:rgba(10,33,64,.96);
+      box-shadow:0 -6px 24px rgba(2,12,28,.38);
+      transform:translateX(-50%);
+      backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px);
+    }
+    .tabs button {
+      display:flex;
+      min-width:0;
+      min-height:48px;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:2px;
+      margin:0;
+      padding:5px 2px;
+      border:0;
+      border-radius:12px;
+      background:transparent;
+      color:var(--muted);
+      box-shadow:none;
+      font-size:10px;
+      font-weight:650;
+      line-height:1.15;
+    }
+    .tabs button:hover,.tabs button:active { transform:none; filter:none; box-shadow:none; }
+    .tabs button.active { background:var(--soft); color:var(--pine); box-shadow:none; }
+    .tab-icon { font-size:18px; line-height:1; }
+    .tab-label { overflow:hidden; max-width:100%; text-overflow:ellipsis; white-space:nowrap; }
+    .panel { padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:0 4px 16px rgba(30,67,91,.055); transition:box-shadow .25s,transform .25s; }
+    .panel:hover { box-shadow:0 6px 20px rgba(30,67,91,.08); transform:translateY(-1px); }
+    .panel h2,.panel h3 { margin:0 0 12px; }
+    .field { display:grid; gap:6px; margin:12px 0; color:var(--ink); font-size:14px; font-weight:700; }
+    input,select,textarea {
+      width:100%;
+      min-height:46px;
+      padding:11px 12px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:#091f3b;
+      color:var(--ink);
+      font:inherit;
+    }
+    textarea { min-height:82px; resize:vertical; }
+    input[type="file"] { padding:8px; font-size:13px; }
+    .location-control,.actions { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+    .location-control button,.actions button { width:auto; flex:1 1 150px; }
+    .location-status { color:var(--muted); font-size:13px; font-weight:500; overflow-wrap:anywhere; }
+    .check-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+    .check-option { display:flex; align-items:center; gap:8px; padding:10px; border:1px solid var(--line); border-radius:11px; background:var(--soft); }
+    .check-option input { width:18px; min-height:18px; margin:0; accent-color:var(--pine); }
+    .order-list { display:grid; gap:12px; margin-top:12px; }
+    .order-item { padding:14px; border:1px solid var(--line); border-radius:15px; background:var(--surface); animation:rise-in .42s both; }
+    .order-item:nth-child(2) { animation-delay:.07s; }
+    .order-item:nth-child(3) { animation-delay:.14s; }
+    .order-item h3 { margin:0 0 7px; font-size:16px; }
+    .order-item p { margin:5px 0; overflow-wrap:anywhere; }
+    .status { display:inline-block; padding:4px 9px; border-radius:999px; background:var(--soft); color:var(--pine); font-size:12px; font-weight:800; }
+    .status.pending { background:rgba(237,189,85,.18); color:var(--ink); }
+    .status.rejected { background:rgba(217,76,85,.12); color:var(--berry); }
+    .notice { margin:12px 0; padding:12px 14px; border:1px solid var(--line); border-radius:13px; background:var(--soft); color:var(--ink); }
+    .notice.error { border-color:rgba(217,76,85,.3); background:rgba(217,76,85,.08); color:var(--berry); }
+    .spacer { height:12px; }
+    .empty { padding:14px; border:1px dashed var(--line); border-radius:13px; color:var(--muted); text-align:center; }
+    .map-link { color:var(--pine); font-weight:700; }
+    @keyframes rise-in { from { opacity:0; transform:translateY(11px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes twinkle { 50% { transform:rotate(18deg) scale(1.16); opacity:.68; } }
+    @keyframes music-pulse { 50% { box-shadow:0 0 0 5px rgba(34,158,217,.16); } }
+    @media (max-width:420px) {
+      main { padding-right:10px; padding-left:10px; }
+      .hero { gap:10px; min-height:64px; padding:8px 10px; }
+      .brand-mark { flex-basis:40px; width:40px; height:40px; }
+      .brand-snow { font-size:17px; }
+      .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .profile { padding:7px; }
+      .profile.selected { padding:6px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+        .snowfall-canvas { display:none !important; }
+    }
+  </style>
+</head>
+<body>
+<canvas id="snowfall" class="snowfall-canvas" aria-hidden="true"></canvas>
+<main>
+  <header class="hero">
+    <div class="brand-mark" aria-hidden="true">🎅</div>
+    <div class="brand-copy">
+      <div class="hero-kicker">Yangi yil xizmati</div>
+      <h1>Qorbobo va Qorqiz</h1>
+      <p class="intro">Bayramingizga qishki mo‘jiza qo‘shing</p>
+    </div>
+    <span class="brand-snow" aria-hidden="true">❄</span>
+    <button id="music-toggle" class="music-toggle" type="button" aria-label="Yangi yil musiqasini yoqish" aria-pressed="false" title="Yangi yil musiqasini yoqish">♪</button>
+  </header>
+  <div id="content" class="loading">Ma’lumotlar yuklanmoqda…</div>
+  <footer class="seasonal-footer" aria-label="Yangi yil bezagi">
+    <span aria-hidden="true">✧</span>
+    <span>Bayramingiz quvonchga to‘lsin</span>
+    <span aria-hidden="true">✧</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const tg = window.Telegram?.WebApp;
+  tg?.ready();
+  tg?.expand();
+  const applyTelegramTheme = () => {
+    const background = '#071a33';
+    document.documentElement.dataset.theme = 'dark';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+    tg?.setHeaderColor?.('bg_color');
+    tg?.setBackgroundColor?.(background);
+  };
+  applyTelegramTheme();
+  tg?.onEvent?.('themeChanged', applyTelegramTheme);
+  const root = document.getElementById('content');
+  const initData = tg?.initData || '';
+  const headers = {'Telegram-Web-App-Init-Data': initData};
+  const maxUploadBytes = 5 * 1024 * 1024;
+  const snowCanvas = document.getElementById('snowfall');
+  const snowContext = snowCanvas.getContext('2d');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const musicToggle = document.getElementById('music-toggle');
+  const holidayMelody = [
+    523.25,659.25,783.99,1046.5,783.99,659.25,587.33,698.46,
+    880,1046.5,880,698.46,659.25,783.99,880,783.99,659.25,523.25,
+    587.33,698.46,783.99,698.46,587.33,523.25,
+  ];
+  let audioContext;
+  let musicTimer = null;
+  let melodyIndex = 0;
+  let bootstrap;
+  let activeTab = 'home';
+  let notice = '';
+  let noticeIsError = false;
+
+  const createSnowflake = (randomHeight = false) => {
+    const depth = Math.random();
+    return {
+      x: Math.random() * window.innerWidth,
+      y: randomHeight ? Math.random() * window.innerHeight : -8,
+      radius: 2.5 + depth * 4.6,
+      speed: 0.22 + depth * 0.7,
+      drift: (Math.random() - 0.5) * 0.55,
+      phase: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.006,
+      opacity: 0.3 + depth * 0.52,
+    };
+  };
+  const drawSnowflake = (flake, timestamp) => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    snowContext.save();
+    snowContext.translate(flake.x, flake.y);
+    snowContext.rotate(flake.phase + timestamp * flake.spin * 0.01);
+    snowContext.strokeStyle = dark
+      ? `rgba(255,255,255,${flake.opacity})`
+      : `rgba(87,145,179,${flake.opacity * 0.82})`;
+    snowContext.lineWidth = Math.max(0.75, flake.radius * 0.17);
+    snowContext.lineCap = 'round';
+    for (let arm = 0; arm < 6; arm += 1) {
+      snowContext.beginPath();
+      snowContext.moveTo(0, 0);
+      snowContext.lineTo(0, -flake.radius);
+      snowContext.moveTo(0, -flake.radius * 0.43);
+      snowContext.lineTo(-flake.radius * 0.24, -flake.radius * 0.68);
+      snowContext.moveTo(0, -flake.radius * 0.43);
+      snowContext.lineTo(flake.radius * 0.24, -flake.radius * 0.68);
+      snowContext.stroke();
+      snowContext.rotate(Math.PI / 3);
+    }
+    snowContext.restore();
+  };
+  const resizeSnowfall = () => {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    snowCanvas.width = Math.round(window.innerWidth * pixelRatio);
+    snowCanvas.height = Math.round(window.innerHeight * pixelRatio);
+    snowContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const flakeCount = Math.min(60, Math.max(20,
+      Math.round(window.innerWidth * window.innerHeight / 12000)));
+    while (snowflakes.length < flakeCount) snowflakes.push(createSnowflake(true));
+    snowflakes.length = flakeCount;
+  };
+  const snowflakes = [];
+  if (snowContext && !reduceMotion.matches) {
+    resizeSnowfall();
+    window.addEventListener('resize', resizeSnowfall, {passive: true});
+    let previousFrame = 0;
+    const animateSnowfall = timestamp => {
+      const frameScale = previousFrame
+        ? Math.min((timestamp - previousFrame) / 16.67, 2)
+        : 1;
+      previousFrame = timestamp;
+      snowContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const flake of snowflakes) {
+        flake.y += flake.speed * frameScale;
+        flake.x += (flake.drift + Math.sin(timestamp * 0.0006 + flake.phase) * 0.22) * frameScale;
+        flake.phase += flake.spin * frameScale;
+        if (flake.y > window.innerHeight + flake.radius) {
+          Object.assign(flake, createSnowflake());
+        }
+        if (flake.x < -8) flake.x = window.innerWidth + 8;
+        if (flake.x > window.innerWidth + 8) flake.x = -8;
+        drawSnowflake(flake, timestamp);
+      }
+      window.requestAnimationFrame(animateSnowfall);
+    };
+    window.requestAnimationFrame(animateSnowfall);
+  }
+  const setMusicButton = (playing) => {
+    musicToggle.classList.toggle('playing', playing);
+    musicToggle.textContent = playing ? '♫' : '♪';
+    musicToggle.setAttribute('aria-pressed', String(playing));
+    const label = playing ? 'Yangi yil musiqasini to‘xtatish' : 'Yangi yil musiqasini yoqish';
+    musicToggle.setAttribute('aria-label', label);
+    musicToggle.title = label;
+  };
+  const playMelodyNote = () => {
+    const frequency = holidayMelody[melodyIndex];
+    melodyIndex = (melodyIndex + 1) % holidayMelody.length;
+    const startedAt = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, startedAt);
+    envelope.gain.setValueAtTime(0.0001, startedAt);
+    envelope.gain.exponentialRampToValueAtTime(0.045, startedAt + 0.025);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, startedAt + 0.28);
+    oscillator.connect(envelope);
+    envelope.connect(audioContext.destination);
+    oscillator.start(startedAt);
+    oscillator.stop(startedAt + 0.3);
+  };
+  const toggleMusic = async () => {
+    if (musicTimer !== null) {
+      window.clearInterval(musicTimer);
+      musicTimer = null;
+      try {
+        await audioContext.suspend();
+      } catch (error) {
+        showInline(root, `Musiqani to‘xtatib bo‘lmadi: ${error.message}`);
+      }
+      setMusicButton(false);
+      return;
+    }
+    if (!window.AudioContext) {
+      showInline(root, 'Bu brauzerda musiqa ijrosi qo‘llab-quvvatlanmaydi.');
+      return;
+    }
+    try {
+      audioContext ||= new AudioContext();
+      await audioContext.resume();
+      playMelodyNote();
+      musicTimer = window.setInterval(playMelodyNote, 320);
+      setMusicButton(true);
+    } catch (error) {
+      setMusicButton(false);
+      showInline(root, `Musiqani yoqib bo‘lmadi: ${error.message}`);
+    }
+  };
+  musicToggle.addEventListener('click', toggleMusic);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && musicTimer === null) return;
+    if (document.hidden && musicTimer !== null) {
+      window.clearInterval(musicTimer);
+      musicTimer = null;
+      audioContext?.suspend().catch(error => {
+        showInline(root, `Musiqani pauzaga qo‘yib bo‘lmadi: ${error.message}`);
+      });
+      setMusicButton(false);
+    }
+  });
+
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const button = (text, handler, cls = '') => {
+    const node = el('button', text, cls);
+    node.type = 'button';
+    node.addEventListener('click', handler);
+    return node;
+  };
+  const api = async (path, options = {}) => {
+    const response = await fetch(path, {
+      ...options,
+      headers: {...headers, ...(options.headers || {})},
+    });
+    const contentType = response.headers.get('content-type') || '';
+    const result = contentType.includes('application/json')
+      ? await response.json()
+      : await response.text();
+    if (!response.ok) {
+      throw new Error(typeof result === 'string' ? result : result.error || 'So‘rov bajarilmadi.');
+    }
+    return result;
+  };
+  const showError = (message) => {
+    root.classList.remove('loading');
+    root.replaceChildren(el('div', message, 'error'));
+  };
+  const showInline = (container, message, isError = true) => {
+    container.prepend(el('div', message, isError ? 'notice error' : 'notice'));
+  };
+  const loadMedia = async (url, media) => {
+    try {
+      const response = await fetch(url, {headers});
+      if (!response.ok) throw new Error('Media ochilmadi');
+      media.src = URL.createObjectURL(await response.blob());
+    } catch (_) {
+      media.alt = 'Rasm yuklanmadi';
+    }
+  };
+  const makeField = (label, control) => {
+    const wrapper = el('label', undefined, 'field');
+    wrapper.append(el('span', label), control);
+    return wrapper;
+  };
+  const makeSelect = (items, placeholder) => {
+    const select = el('select');
+    const first = el('option', placeholder);
+    first.value = '';
+    select.append(first);
+    for (const item of items) {
+      const option = el('option', item.label);
+      option.value = item.value;
+      select.append(option);
+    }
+    return select;
+  };
+  const addNotice = (container, message, isError = false) => {
+    if (message) container.append(el('div', message, isError ? 'notice error' : 'notice'));
+  };
+  const refreshBootstrap = async () => {
+    bootstrap = await api('/api/bootstrap');
+  };
+  const mediaElement = (profile) => {
+    const media = el((profile.mime_type || '').startsWith('video/') ? 'video' : 'img');
+    media.alt = profile.name;
+    if (media.tagName === 'VIDEO') {
+      media.autoplay = true;
+      media.loop = true;
+      media.muted = true;
+      media.playsInline = true;
+    }
+    loadMedia(profile.photo, media);
+    return media;
+  };
+  const uploadReceipt = async (file, endpoint, container) => {
+    if (!file) return showInline(container, 'Chek faylini tanlang.');
+    if (file.size > maxUploadBytes) return showInline(container, 'Fayl 5 MB dan oshmasligi kerak.');
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      await api(endpoint, {method: 'POST', body: form});
+      await refreshBootstrap();
+      notice = 'Chek adminga yuborildi. Tasdiqlanishi kutilmoqda.';
+      noticeIsError = false;
+      render();
+    } catch (error) {
+      showInline(container, error.message);
+    }
+  };
+  const makeReceiptControl = (endpoint, label) => {
+    const box = el('div', undefined, 'field');
+    box.append(el('span', label));
+    const input = el('input');
+    input.type = 'file';
+    input.accept = '*/*';
+    const send = button('Chekni yuborish', () => uploadReceipt(input.files[0], endpoint, box));
+    box.append(input, send);
+    return box;
+  };
+  const renderHome = () => {
+    const panel = el('section', undefined, 'panel');
+    panel.append(el('h2', '❄ Bayram rejalaringiz'));
+    panel.append(el('p', `Assalomu alaykum, ${bootstrap.user.first_name || 'aziz foydalanuvchi'}!`));
+    panel.append(el('p', `Buyurtmalar: ${bootstrap.customer_orders.length} · Kuryer profillari: ${bootstrap.courier_profiles.length}`));
+    const actions = el('div', undefined, 'actions');
+    actions.append(button('🎁 Buyurtma berish', () => setTab('order')));
+    actions.append(button('🎅 Kuryer bo‘lish', () => setTab('courier'), 'secondary'));
+    panel.append(actions);
+    if (!bootstrap.fee.configured) {
+      panel.append(el('div', 'Buyurtma to‘lovi admin tomonidan sozlanmoqda.', 'notice'));
+    }
+    return panel;
+  };
+  const renderOrderForm = () => {
+    const panel = el('section', undefined, 'panel');
+    panel.append(el('h2', '🎁 Buyurtma rasmiylashtirish'));
+    if (!bootstrap.fee.configured) {
+      panel.append(el('div', 'Buyurtma to‘lovi sozlanmaguncha yangi buyurtma yuborib bo‘lmaydi.', 'notice error'));
+      return panel;
+    }
+    const form = el('form');
+    const service = makeSelect(bootstrap.services.map(value => ({value, label: value})), 'Xizmat turini tanlang');
+    const area = makeSelect(bootstrap.areas.map(item => ({value: String(item.area_id), label: item.name})), 'Hududni tanlang');
+    const dateTime = el('input');
+    dateTime.type = 'datetime-local';
+    const address = el('textarea');
+    address.placeholder = 'Ko‘cha, uy va mo‘ljal';
+    const phone = el('input');
+    phone.type = 'tel';
+    phone.autocomplete = 'tel';
+    phone.placeholder = '+998...';
+    const note = el('textarea');
+    note.placeholder = 'Ixtiyoriy';
+    form.append(
+      makeField('Xizmat turi', service),
+      makeField('Xizmat hududi', area),
+      makeField('Tashrif sanasi va vaqti', dateTime),
+      makeField('Tashrif manzili', address),
+    );
+    const locationBox = el('div', undefined, 'field');
+    locationBox.append(el('span', 'Manzil lokatsiyasi'));
+    const locationControl = el('div', undefined, 'location-control');
+    const locationStatus = el('span', 'Lokatsiya yuborilmadi', 'location-status');
+    let coordinates = null;
+    locationControl.append(button('📍 Joriy lokatsiyani olish', () => {
+      if (!navigator.geolocation) {
+        locationStatus.textContent = 'Qurilmada lokatsiya aniqlash mavjud emas.';
+        return;
+      }
+      locationStatus.textContent = 'Lokatsiya aniqlanmoqda…';
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          coordinates = {latitude: position.coords.latitude, longitude: position.coords.longitude};
+          locationStatus.textContent = `Lokatsiya tayyor: ${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`;
+        },
+        error => {
+          locationStatus.textContent = error.code === 1
+            ? 'Lokatsiya ruxsati berilmadi. Brauzer sozlamalaridan ruxsat bering.'
+            : 'Lokatsiyani aniqlab bo‘lmadi. Qayta urinib ko‘ring.';
+        },
+        {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000},
+      );
+    }, 'secondary'), locationStatus);
+    locationBox.append(locationControl);
+    form.append(locationBox, makeField('Telefon raqami', phone), makeField('Izoh (ixtiyoriy)', note));
+    const candidateHeading = el('h3', 'Hududda xizmat ko‘rsatuvchi Qorbobolar');
+    const candidates = el('div', undefined, 'grid');
+    const profileNotice = el('div', undefined, 'catalog-status');
+    let selectedProfile = null;
+    let catalogRequest = 0;
+    const refreshProfiles = async () => {
+      const requestNumber = ++catalogRequest;
+      candidates.replaceChildren();
+      selectedProfile = null;
+      if (!service.value || !area.value) {
+        profileNotice.textContent = 'Avval xizmat turi va hududni tanlang.';
+        return;
+      }
+      profileNotice.textContent = 'Hududdagi Qorbobolar yuklanmoqda…';
+      try {
+        const query = new URLSearchParams({
+          service_type: service.value,
+          area_id: area.value,
+        });
+        const catalog = await api(`/api/catalog?${query}`);
+        if (requestNumber !== catalogRequest) return;
+        profileNotice.textContent = catalog.profiles.length
+          ? ''
+          : 'Tanlangan hududda bu xizmat turi bo‘yicha hozircha Qorbobo yo‘q.';
+        for (const profile of catalog.profiles) {
+          const card = el('article', undefined, 'profile');
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          const info = el('div', undefined, 'profile-info');
+          info.append(
+            el('div', profile.name, 'profile-name'),
+            el('div', `Yo‘nalish: ${profile.route}`, 'profile-detail'),
+            el('div', `Kiyim rangi: ${profile.color || 'Ko‘rsatilmagan'}`, 'profile-detail'),
+            el('div', `Hudud: ${profile.area}`, 'profile-detail'),
+          );
+          card.append(mediaElement(profile), info);
+          const choose = () => {
+            selectedProfile = profile;
+            for (const child of candidates.children) {
+              child.classList.toggle('selected', child === card);
+            }
+          };
+          card.addEventListener('click', choose);
+          card.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              choose();
+            }
+          });
+          candidates.append(card);
+        }
+      } catch (error) {
+        profileNotice.textContent = error.message;
+      }
+    };
+    service.addEventListener('change', refreshProfiles);
+    area.addEventListener('change', refreshProfiles);
+    form.append(candidateHeading, profileNotice, candidates);
+    const submit = el('button', 'Buyurtmani tasdiqlash');
+    submit.type = 'submit';
+    form.append(submit);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!selectedProfile) return showInline(panel, 'Avval Qorboboni tanlang.');
+      if (!coordinates) return showInline(panel, 'Buyurtma uchun lokatsiya yuborish talab qilinadi.');
+      if (!dateTime.value || !address.value.trim() || !phone.value.trim()) {
+        return showInline(panel, 'Sana, manzil va telefon raqamini to‘ldiring.');
+      }
+      submit.disabled = true;
+      try {
+        await api('/api/orders', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            service_type: service.value,
+            area_id: Number(area.value),
+            date_time: dateTime.value,
+            address: address.value.trim(),
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+            phone: phone.value.trim(),
+            note: note.value.trim(),
+            profile_id: selectedProfile.id,
+          }),
+        });
+        await refreshBootstrap();
+        notice = 'Buyurtma yaratildi. To‘lov chekini “Faoliyatlarim” bo‘limidan yuboring.';
+        noticeIsError = false;
+        activeTab = 'activity';
+        render();
+      } catch (error) {
+        showInline(panel, error.message);
+        submit.disabled = false;
+      }
+    });
+    panel.append(form);
+    return panel;
+  };
+  const renderCourierForm = () => {
+    const panel = el('section', undefined, 'panel');
+    panel.append(el('h2', '🎅 Kuryer bo‘lish'));
+    const profiles = el('div', undefined, 'order-list');
+    for (const profile of bootstrap.courier_profiles) {
+      const item = el('div', undefined, 'order-item');
+      item.append(el('h3', profile.name), el('p', `${profile.route} · ${profile.color}`),
+        el('span', profile.status, `status${profile.status === 'Rad etilgan' ? ' rejected' : ' pending'}`));
+      profiles.append(item);
+    }
+    if (bootstrap.courier_profiles.length) {
+      panel.append(el('h3', 'Arizalaringiz'), profiles);
+    }
+    const fee = bootstrap.courier_fee;
+    if (fee) {
+      const feeCard = el('section', undefined, 'payment');
+      feeCard.append(el('h3', '💳 Kuryerlik boji'), el('div', `Summa: ${fee.amount} so‘m`, 'pay-line'),
+        el('div', `To‘lov turi: ${fee.method}`, 'pay-line'),
+        el('div', `To‘lov ma’lumoti: ${fee.details}`, 'pay-line'),
+        el('span', `Holat: ${fee.status}`, `status${fee.status === 'Rad etildi' ? ' rejected' : ' pending'}`));
+      if (fee.status !== 'Tasdiqlandi' && fee.status !== 'Tekshirilmoqda') {
+        feeCard.append(makeReceiptControl('/api/courier/fee/receipt', 'Kuryerlik boji chekini yuboring'));
+      }
+      panel.append(feeCard);
+    }
+    const form = el('form');
+    const route = makeSelect(bootstrap.services.map(value => ({value, label: value})), 'Yo‘nalishni tanlang');
+    const name = el('input');
+    name.autocomplete = 'given-name';
+    const surname = el('input');
+    surname.autocomplete = 'family-name';
+    const address = el('textarea');
+    const phone = el('input');
+    phone.type = 'tel';
+    phone.autocomplete = 'tel';
+    const color = el('input');
+    color.placeholder = 'Masalan: Qizil';
+    const qorizSection = el('section');
+    const qorqizName = el('input');
+    const qorqizSurname = el('input');
+    const qorqizPhone = el('input');
+    qorqizPhone.type = 'tel';
+    qorizSection.append(makeField('Qorqiz ismi', qorqizName),
+      makeField('Qorqiz familiyasi', qorqizSurname), makeField('Qorqiz telefoni', qorqizPhone));
+    qorizSection.hidden = true;
+    route.addEventListener('change', () => {
+      qorizSection.hidden = route.value !== 'Qorbobo va Qorqiz';
+    });
+    form.append(
+      makeField('Yo‘nalish', route),
+      makeField('Ism', name),
+      makeField('Familiya', surname),
+      makeField('Manzil', address),
+      makeField('Telefon', phone),
+      makeField('Qorbobo kiyimining rangi', color),
+    );
+    form.append(qorizSection);
+    const areaBox = el('div', undefined, 'field');
+    areaBox.append(el('span', 'Ishlaydigan hududlar'));
+    const areaGrid = el('div', undefined, 'check-grid');
+    for (const area of bootstrap.areas) {
+      const label = el('label', undefined, 'check-option');
+      const checkbox = el('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = String(area.area_id);
+      label.append(checkbox, el('span', area.name));
+      areaGrid.append(label);
+    }
+    areaBox.append(areaGrid);
+    form.append(areaBox);
+    const photos = el('input');
+    photos.type = 'file';
+    photos.accept = 'image/*,.gif';
+    photos.multiple = true;
+    form.append(makeField('Profil rasmi yoki GIF (1–2 ta, har biri 5 MB gacha)', photos));
+    const submit = el('button', 'Arizani yuborish');
+    submit.type = 'submit';
+    form.append(submit);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const selectedAreas = [...areaGrid.querySelectorAll('input:checked')].map(input => input.value);
+      const selectedPhotos = [...photos.files];
+      if (!route.value || !name.value.trim() || !surname.value.trim() || !address.value.trim()
+          || !phone.value.trim() || !color.value.trim() || !selectedAreas.length) {
+        return showInline(panel, 'Barcha maydonlarni to‘ldiring va kamida bitta hududni tanlang.');
+      }
+      if (route.value === 'Qorbobo va Qorqiz'
+          && (!qorqizName.value.trim() || !qorqizSurname.value.trim() || !qorqizPhone.value.trim())) {
+        return showInline(panel, 'Qorqiz ma’lumotlarini to‘ldiring.');
+      }
+      if (selectedPhotos.length < 1 || selectedPhotos.length > 2
+          || (route.value === 'Qorbobo' && selectedPhotos.length !== 1)) {
+        return showInline(panel, 'Qorbobo yo‘nalishi uchun 1 ta, juftlik uchun 1 yoki 2 ta rasm tanlang.');
+      }
+      if (selectedPhotos.some(file => file.size > maxUploadBytes)) {
+        return showInline(panel, 'Har bir rasm yoki GIF 5 MB dan oshmasligi kerak.');
+      }
+      submit.disabled = true;
+      const data = new FormData();
+      data.append('route', route.value);
+      data.append('name', name.value.trim());
+      data.append('surname', surname.value.trim());
+      data.append('address', address.value.trim());
+      data.append('phone', phone.value.trim());
+      data.append('costume_color', color.value.trim());
+      data.append('areas', JSON.stringify(selectedAreas));
+      data.append('qorqiz_name', qorqizName.value.trim());
+      data.append('qorqiz_surname', qorqizSurname.value.trim());
+      data.append('qorqiz_phone', qorqizPhone.value.trim());
+      for (const file of selectedPhotos) data.append('photos', file);
+      try {
+        const result = await api('/api/courier/apply', {method: 'POST', body: data});
+        await refreshBootstrap();
+        notice = result.message;
+        noticeIsError = false;
+        render();
+      } catch (error) {
+        showInline(panel, error.message);
+        submit.disabled = false;
+      }
+    });
+    panel.append(form);
+    return panel;
+  };
+  const orderCard = (order, role) => {
+    const card = el('article', undefined, 'order-item');
+    card.append(el('h3', `🎁 Buyurtma #${order.id} · ${role}`));
+    card.append(el('span', order.status, `status${['Rad etildi', 'Bekor qilindi'].includes(order.status) ? ' rejected' : ' pending'}`));
+    card.append(el('p', `${order.service_type} · ${order.area} · ${order.color}`));
+    card.append(el('p', `${order.date_time} · ${order.address}`));
+    if (order.customer_name) card.append(el('p', `Buyurtmachi: ${order.customer_name}`));
+    if (order.phone) card.append(el('p', `Telefon: ${order.phone}`));
+    if (order.latitude !== null && order.longitude !== null) {
+      const link = el('a', '📍 Xarita lokatsiyasi', 'map-link');
+      link.href = `https://maps.google.com/?q=${order.latitude},${order.longitude}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      card.append(link);
+    }
+    const payerKind = role === 'buyurtmachi' ? 'buyer' : 'recipient';
+    const paymentStatus = payerKind === 'buyer' ? order.buyer_payment_status : order.recipient_payment_status;
+    card.append(el('p', `To‘lov holati: ${paymentStatus}`));
+    if (paymentStatus !== 'Tasdiqlandi' && paymentStatus !== 'Tekshirilmoqda'
+        && !['Yakunlandi', 'Bekor qilindi'].includes(order.status)) {
+      card.append(el('p', `To‘lov: ${order.fee_amount} so‘m · ${order.fee_method}`));
+      card.append(el('p', `Rekvizitlar: ${order.fee_details}`));
+      card.append(makeReceiptControl(`/api/orders/${order.id}/receipt`, 'Chek rasmi yoki faylini yuboring'));
+    }
+    if (role === 'kuryer' && order.status === 'Qayta ishlashga tayyor') {
+      const actions = el('div', undefined, 'actions');
+      actions.append(button('✅ Bajarildi', () => updateOrderStatus(order.id, 'Yakunlandi', card)));
+      actions.append(button('❌ Bekor qilindi', () => updateOrderStatus(order.id, 'Bekor qilindi', card), 'secondary'));
+      card.append(actions);
+    }
+    return card;
+  };
+  const updateOrderStatus = async (orderId, status, container) => {
+    try {
+      await api(`/api/courier/orders/${orderId}/status`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status}),
+      });
+      await refreshBootstrap();
+      notice = `Buyurtma holati yangilandi: ${status}.`;
+      noticeIsError = false;
+      render();
+    } catch (error) {
+      showInline(container, error.message);
+    }
+  };
+  const renderActivity = () => {
+    const panel = el('section', undefined, 'panel');
+    panel.append(el('h2', '📋 Faoliyatlarim'));
+    panel.append(el('h3', 'Buyurtmalarim'));
+    const customerOrders = el('div', undefined, 'order-list');
+    for (const order of bootstrap.customer_orders) customerOrders.append(orderCard(order, 'buyurtmachi'));
+    if (!bootstrap.customer_orders.length) customerOrders.append(el('div', 'Hozircha buyurtmalar yo‘q.', 'empty'));
+    panel.append(customerOrders);
+    panel.append(el('div', undefined, 'spacer'), el('h3', 'Kuryerlik buyurtmalari'));
+    const courierOrders = el('div', undefined, 'order-list');
+    for (const order of bootstrap.courier_orders) courierOrders.append(orderCard(order, 'kuryer'));
+    if (!bootstrap.courier_orders.length) courierOrders.append(el('div', 'Sizga biriktirilgan buyurtmalar yo‘q.', 'empty'));
+    panel.append(courierOrders);
+    return panel;
+  };
+  const setTab = (tab) => {
+    activeTab = tab;
+    notice = '';
+    render();
+  };
+  const render = () => {
+    const nav = el('nav', undefined, 'tabs');
+    const views = [
+      ['home', '🏠', 'Bosh sahifa'],
+      ['order', '🎁', 'Buyurtma'],
+      ['courier', '🎅', 'Kuryer'],
+      ['activity', '📋', 'Faoliyatlar'],
+    ];
+    for (const [tab, icon, title] of views) {
+      const tabButton = button('', () => setTab(tab), activeTab === tab ? 'active' : '');
+      tabButton.setAttribute('aria-label', title);
+      tabButton.append(el('span', icon, 'tab-icon'), el('span', title, 'tab-label'));
+      nav.append(tabButton);
+    }
+    let content;
+    if (activeTab === 'order') content = renderOrderForm();
+    else if (activeTab === 'courier') content = renderCourierForm();
+    else if (activeTab === 'activity') content = renderActivity();
+    else content = renderHome();
+    root.classList.remove('loading');
+    root.replaceChildren(nav);
+    if (notice) root.append(el('div', notice, noticeIsError ? 'notice error' : 'notice'));
+    root.append(content);
+  };
+  const load = async () => {
+    if (!tg || !initData) return showError('Bu Mini App’ni Telegram bot ichidan oching.');
+    try {
+      await refreshBootstrap();
+      render();
+    } catch (error) {
+      showError(`Ma’lumotlarni yuklab bo‘lmadi: ${error.message}`);
+    }
+  };
+  load();
+})();
+</script>
+</body>
+</html>
