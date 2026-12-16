@@ -646,10 +646,10 @@
     const panel = el('section', undefined, 'panel');
     panel.append(el('h2', '❄ Bayram rejalaringiz'));
     panel.append(el('p', `Assalomu alaykum, ${bootstrap.user.first_name || 'aziz foydalanuvchi'}!`));
-    panel.append(el('p', `Buyurtmalar: ${bootstrap.customer_orders.length} · Kuryer profillari: ${bootstrap.courier_profiles.length}`));
+    panel.append(el('p', `Buyurtmalar: ${bootstrap.customer_orders.length} · Qorbobo profillari: ${bootstrap.courier_profiles.length}`));
     const actions = el('div', undefined, 'actions');
     actions.append(button('🎁 Buyurtma berish', () => setTab('order')));
-    actions.append(button('🎅 Kuryer bo‘lish', () => setTab('courier'), 'secondary'));
+    actions.append(button('🎅 Qorbobo bo‘lish', () => setTab('courier'), 'secondary'));
     panel.append(actions);
     if (!bootstrap.fee.configured) {
       panel.append(el('div', 'Buyurtma to‘lovi admin tomonidan sozlanmoqda.', 'notice'));
@@ -808,7 +808,7 @@
   };
   const renderCourierForm = () => {
     const panel = el('section', undefined, 'panel');
-    panel.append(el('h2', '🎅 Kuryer bo‘lish'));
+    panel.append(el('h2', '🎅 Qorbobo bo‘lish'));
     const profiles = el('div', undefined, 'order-list');
     for (const profile of bootstrap.courier_profiles) {
       const item = el('div', undefined, 'order-item');
@@ -1291,7 +1291,7 @@
     const views = [
       ['home', '🏠', 'Bosh sahifa'],
       ['order', '🎁', 'Buyurtma'],
-      ['courier', '🎅', 'Kuryer'],
+      ['courier', '🎅', 'Qorbobo'],
       ['activity', '📋', 'Faoliyatlar'],
     ];
     if (bootstrap.is_admin) views.push(['admin', '🛠', 'Admin']);
