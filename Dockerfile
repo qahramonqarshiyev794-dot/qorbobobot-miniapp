@@ -1,9 +1,6 @@
-FROM python:3.13-slim
+FROM nginx:alpine
 
-WORKDIR /app
-
-COPY index.html /app/index.html
+COPY index.html /usr/share/nginx/html/index.html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 10000
-
-CMD ["sh", "-c", "python -m http.server ${PORT:-10000} --bind 0.0.0.0 --directory /app"]

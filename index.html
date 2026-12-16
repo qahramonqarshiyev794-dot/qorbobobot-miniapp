@@ -520,6 +520,13 @@
       ? await response.json()
       : await response.text();
     if (!response.ok) {
+      const isHtml = contentType.includes('text/html')
+        || (typeof result === 'string' && /<html[\s>]/i.test(result));
+      if (isHtml) {
+        throw new Error(response.status === 404
+          ? 'Mini App API manzili topilmadi. Ilovani backend ulangan Render manzilidan oching.'
+          : `Server xatosi (${response.status}).`);
+      }
       throw new Error(typeof result === 'string' ? result : result.error || 'So‘rov bajarilmadi.');
     }
     return result;
