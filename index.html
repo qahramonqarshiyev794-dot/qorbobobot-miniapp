@@ -21,6 +21,16 @@
     }
     :root[data-theme="dark"] { color-scheme:dark; }
     * { box-sizing:border-box; }
+    html { scroll-padding:12px 0 calc(90px + env(safe-area-inset-bottom,0px)); }
+    .panel,.profile-page,.notice { overflow-wrap:anywhere; }
+    .notice { white-space:pre-line; }
+    .field,.order-list,.admin-grid { grid-template-columns:minmax(0,1fr); }
+    .field > *, input, textarea, select { min-width:0; max-width:100%; }
+    input:focus,textarea:focus,select:focus { outline:2px solid var(--pine); outline-offset:2px; }
+    input::placeholder,textarea::placeholder { color:#a2b8d3; }
+    .receipt-preview { margin:14px 0; }
+    .receipt-preview a { display:block; padding:12px; border-radius:12px; background:var(--soft); }
+    .payment-report { white-space:pre-wrap; font-size:14px; line-height:1.65; }
     body {
       min-height:100vh;
       margin:0;
@@ -34,7 +44,7 @@
     .snowfall-canvas {
       position:fixed;
       inset:0;
-      z-index:2;
+      z-index:0;
       width:100%;
       height:100%;
       pointer-events:none;
@@ -103,7 +113,7 @@
     .intro { margin:2px 0 0; color:var(--muted); font-size:12px; }
     .brand-snow { color:var(--pine); font-size:19px; animation:twinkle 3s ease-in-out infinite; }
     #content { margin-top:14px; }
-    #content > .panel,#content > .notice { animation:rise-in .5s .14s both; }
+    #content > .panel,#content > .notice { animation:rise-in .22s both; }
     .seasonal-footer {
       display:flex;
       align-items:center;
@@ -152,12 +162,16 @@
       border:1px solid rgba(255,255,255,.7);
       border-radius:999px;
       background:var(--pine);
-      color:#fff;
+      color:#071a33;
       content:"✓ Tanlandi";
       font-size:11px;
       font-weight:800;
     }
-    .profile img,.profile video { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:13px; background:#e7f1f7; display:block; transition:transform .45s ease; }
+    .profile img,.profile video { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:13px; background:var(--soft); display:block; transition:transform .45s ease; }
+    .media-unavailable { display:grid; place-items:center; text-align:center; padding:10px; min-height:110px; background:var(--soft); border-radius:13px; font-size:13px; color:var(--muted); }
+    .file-picker { position:relative; display:block; padding:12px; text-align:center; background:var(--soft); color:var(--ink); border:1px dashed var(--pine); border-radius:12px; overflow-wrap:anywhere; }
+    .file-picker:focus-within { outline:2px solid var(--pine); }
+    .file-picker input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
     .profile:hover img,.profile:hover video { transform:scale(1.025); }
     .profile-name { position:relative; z-index:2; padding:10px 5px 4px; font-weight:750; }
     .profile-info { position:relative; z-index:2; padding:0 5px 5px; }
@@ -183,9 +197,9 @@
       width:100%;
       border-radius:14px;
       padding:14px 16px;
-      background:var(--tg-theme-button-color,var(--pine));
+      background:var(--pine);
       box-shadow:0 5px 13px rgba(34,158,217,.18);
-      color:var(--tg-theme-button-text-color,#fff);
+      color:#071a33;
       font:750 16px system-ui,sans-serif;
       margin-top:9px;
       cursor:pointer;
@@ -196,7 +210,7 @@
     button:focus-visible { outline:3px solid var(--pine); outline-offset:3px; }
     button.secondary { border:1px solid var(--line); color:var(--ink); background:var(--soft); box-shadow:none; }
     button:disabled { opacity:.45; cursor:not-allowed; }
-    .error { color:var(--berry); padding:13px 15px; border:1px solid #f0cbd1; border-radius:14px; background:#fff3f4; }
+    .error { color:var(--berry); padding:13px 15px; border:1px solid #924957; border-radius:14px; background:#301f35; }
     .loading { text-align:center; color:var(--muted); padding:30px 8px; }
     .loading::before { display:block; margin-bottom:8px; color:var(--pine); content:"❄"; font-size:26px; }
     .tabs {
@@ -205,7 +219,7 @@
       bottom:0;
       left:50%;
       display:grid;
-      grid-template-columns:repeat(4,minmax(0,1fr));
+      grid-template-columns:repeat(5,minmax(0,1fr));
       gap:4px;
       width:min(100%,720px);
       margin:0;
@@ -239,7 +253,7 @@
     .tabs button:hover,.tabs button:active { transform:none; filter:none; box-shadow:none; }
     .tabs button.active { background:var(--soft); color:var(--pine); box-shadow:none; }
     .tab-icon { font-size:18px; line-height:1; }
-    .tab-label { overflow:hidden; max-width:100%; text-overflow:ellipsis; white-space:nowrap; }
+    .tab-label { max-width:100%; line-height:1.2; }
     .panel { padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:0 4px 16px rgba(30,67,91,.055); transition:box-shadow .25s,transform .25s; }
     .panel:hover { box-shadow:0 6px 20px rgba(30,67,91,.08); transform:translateY(-1px); }
     .panel h2,.panel h3 { margin:0 0 12px; }
@@ -266,27 +280,87 @@
     .order-item { padding:14px; border:1px solid var(--line); border-radius:15px; background:var(--surface); animation:rise-in .42s both; }
     .order-item:nth-child(2) { animation-delay:.07s; }
     .order-item:nth-child(3) { animation-delay:.14s; }
-    .order-item h3 { margin:0 0 7px; font-size:16px; }
+    .order-item h3,.order-item h5 { margin:0 0 7px; font-size:16px; }
     .order-item p { margin:5px 0; overflow-wrap:anywhere; }
+    .activity-group + .activity-group { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
+    .activity-group h3 { margin:0 0 10px; overflow-wrap:anywhere; }
+    .activity-group h4 { margin:12px 0 0; color:var(--muted); font-size:14px; }
     .status { display:inline-block; padding:4px 9px; border-radius:999px; background:var(--soft); color:var(--pine); font-size:12px; font-weight:800; }
     .status.pending { background:rgba(237,189,85,.18); color:var(--ink); }
     .status.rejected { background:rgba(217,76,85,.12); color:var(--berry); }
+    .status.completed { background:rgba(99,213,162,.15); color:#88e3b7; }
+    .order-item .status { max-width:100%; overflow-wrap:anywhere; }
     .notice { margin:12px 0; padding:12px 14px; border:1px solid var(--line); border-radius:13px; background:var(--soft); color:var(--ink); }
     .notice.error { border-color:rgba(217,76,85,.3); background:rgba(217,76,85,.08); color:var(--berry); }
     .spacer { height:12px; }
     .empty { padding:14px; border:1px dashed var(--line); border-radius:13px; color:var(--muted); text-align:center; }
     .map-link { color:var(--pine); font-weight:700; }
     .admin-grid { display:grid; gap:12px; }
+    .admin-card + .admin-card { margin-top:12px; }
     .admin-card { padding:14px; border:1px solid var(--line); border-radius:15px; background:#0b2140; }
     .admin-card h3 { margin:0 0 8px; font-size:16px; }
     .admin-card p { margin:5px 0; overflow-wrap:anywhere; }
     .admin-media { display:block; width:min(100%,320px); max-height:360px; object-fit:contain; margin:10px auto; border-radius:12px; background:#071a33; }
-    .admin-subnav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:10px 0 14px; }
-    .admin-subnav button { margin:0; padding:9px 5px; font-size:12px; }
+    .admin-subnav { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 14px; }
+    .admin-subnav button {
+      flex:1 0 auto;
+      width:auto;
+      max-width:100%;
+      margin:0;
+      padding:9px 8px;
+      font-size:12px;
+      overflow-wrap:anywhere;
+    }
+    .profile-page { display:grid; gap:14px; }
+    .profile-section {
+      min-width:0;
+      padding:15px;
+      border:1px solid var(--line);
+      border-radius:18px;
+      background:var(--surface);
+      overflow-wrap:anywhere;
+    }
+    .profile-section h2,.profile-page > h2 { margin:0; font-size:19px; }
+    .profile-section p { margin:5px 0 0; }
+    .profile-account { display:flex; align-items:center; gap:13px; }
+    .profile-avatar {
+      display:grid;
+      place-items:center;
+      flex:0 0 54px;
+      height:54px;
+      border-radius:16px;
+      background:var(--soft);
+      color:var(--pine);
+      font-size:19px;
+      font-weight:800;
+    }
+    .profile-account p,.profile-invite p,.profile-setting-value { color:var(--muted); font-size:13px; }
+    .profile-invite button { margin-top:12px; }
+    .profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; }
+    .profile-stat { display:flex; flex-direction:column; align-items:center; gap:3px; padding:11px 5px; text-align:center; }
+    .profile-stat dt { color:var(--muted); font-size:12px; }
+    .profile-stat dd { order:-1; margin:0; color:var(--pine); font-size:21px; font-weight:800; line-height:1.2; }
+    .profile-settings { padding:0; }
+    .profile-settings > * + * { border-top:1px solid var(--line); }
+    .profile-setting { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; padding:12px 15px; }
+    .profile-settings summary { list-style:none; cursor:pointer; }
+    .profile-settings summary::-webkit-details-marker { display:none; }
+    .profile-settings summary::after { content:'›'; color:var(--pine); }
+    .profile-settings details[open] > summary::after { transform:rotate(90deg); }
+    .profile-setting-body { padding:0 15px 15px; }
     .admin-inline { display:flex; gap:8px; align-items:center; }
     .admin-inline > * { min-width:0; flex:1; }
-    .tabs.admin-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); }
-    .tabs.admin-tabs .tab-label { font-size:9px; }
+    .tabs.admin-tabs { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    .tabs.admin-tabs .tab-label { font-size:clamp(9px,2.5vw,12px); }
+    @media (max-width:390px) {
+      .tabs { gap:1px; padding-inline:3px; }
+      .tabs.admin-tabs { grid-template-columns:1fr 1fr 1fr 1.2fr .8fr .9fr; }
+      .tabs.admin-tabs .tab-label { font-size:9px; }
+      .panel { padding:13px; }
+      .panel h2 { font-size:20px; line-height:1.3; }
+      .field input,.field select,.field textarea { font-size:16px; }
+      .field input[type=file] { font-size:13px; }
+    }
     @keyframes rise-in { from { opacity:0; transform:translateY(11px); } to { opacity:1; transform:translateY(0); } }
     @keyframes twinkle { 50% { transform:rotate(18deg) scale(1.16); opacity:.68; } }
     @keyframes music-pulse { 50% { box-shadow:0 0 0 5px rgba(34,158,217,.16); } }
@@ -296,6 +370,8 @@
       .brand-mark { flex-basis:40px; width:40px; height:40px; }
       .brand-snow { font-size:17px; }
       .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .grid .profile:only-child { grid-column:1 / -1; display:grid; grid-template-columns:38% minmax(0,1fr); gap:6px; align-items:center; }
+      .grid .profile:only-child.selected::after { top:8px; right:auto; left:8px; }
       .profile { padding:7px; }
       .profile.selected { padding:6px; }
     }
@@ -347,18 +423,11 @@
   const snowContext = snowCanvas.getContext('2d');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const musicToggle = document.getElementById('music-toggle');
-  const holidayMelody = [
-    523.25,659.25,783.99,1046.5,783.99,659.25,587.33,698.46,
-    880,1046.5,880,698.46,659.25,783.99,880,783.99,659.25,523.25,
-    587.33,698.46,783.99,698.46,587.33,523.25,
-  ];
-  let audioContext;
-  let musicTimer = null;
-  let melodyIndex = 0;
   let bootstrap;
   let activeTab = 'home';
   let adminSection = 'reviews';
   let adminDashboard;
+  let adminUserData = null;
   let notice = '';
   let noticeIsError = false;
 
@@ -442,43 +511,17 @@
     musicToggle.setAttribute('aria-label', label);
     musicToggle.title = label;
   };
-  const playMelodyNote = () => {
-    const frequency = holidayMelody[melodyIndex];
-    melodyIndex = (melodyIndex + 1) % holidayMelody.length;
-    const startedAt = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const envelope = audioContext.createGain();
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(frequency, startedAt);
-    envelope.gain.setValueAtTime(0.0001, startedAt);
-    envelope.gain.exponentialRampToValueAtTime(0.045, startedAt + 0.025);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, startedAt + 0.28);
-    oscillator.connect(envelope);
-    envelope.connect(audioContext.destination);
-    oscillator.start(startedAt);
-    oscillator.stop(startedAt + 0.3);
-  };
+  const holidayAudio = new Audio('/holiday-music.mp3');
+  holidayAudio.loop = true;
+  holidayAudio.preload = 'auto';
   const toggleMusic = async () => {
-    if (musicTimer !== null) {
-      window.clearInterval(musicTimer);
-      musicTimer = null;
-      try {
-        await audioContext.suspend();
-      } catch (error) {
-        showInline(root, `Musiqani to‘xtatib bo‘lmadi: ${error.message}`);
-      }
+    if (!holidayAudio.paused) {
+      holidayAudio.pause();
       setMusicButton(false);
       return;
     }
-    if (!window.AudioContext) {
-      showInline(root, 'Bu brauzerda musiqa ijrosi qo‘llab-quvvatlanmaydi.');
-      return;
-    }
     try {
-      audioContext ||= new AudioContext();
-      await audioContext.resume();
-      playMelodyNote();
-      musicTimer = window.setInterval(playMelodyNote, 320);
+      await holidayAudio.play();
       setMusicButton(true);
     } catch (error) {
       setMusicButton(false);
@@ -486,15 +529,18 @@
     }
   };
   musicToggle.addEventListener('click', toggleMusic);
+  holidayAudio.addEventListener('pause', () => setMusicButton(false));
+  holidayAudio.addEventListener('play', () => setMusicButton(true));
+  let resumeMusicWhenVisible = false;
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && musicTimer === null) return;
-    if (document.hidden && musicTimer !== null) {
-      window.clearInterval(musicTimer);
-      musicTimer = null;
-      audioContext?.suspend().catch(error => {
-        showInline(root, `Musiqani pauzaga qo‘yib bo‘lmadi: ${error.message}`);
+    if (document.hidden && !holidayAudio.paused) {
+      resumeMusicWhenVisible = true;
+      holidayAudio.pause();
+    } else if (!document.hidden && resumeMusicWhenVisible) {
+      resumeMusicWhenVisible = false;
+      holidayAudio.play().catch(error => {
+        showInline(root, `Musiqani davom ettirib bo‘lmadi: ${error.message}`);
       });
-      setMusicButton(false);
     }
   });
 
@@ -516,35 +562,54 @@
       headers: {...headers, ...(options.headers || {})},
     });
     const contentType = response.headers.get('content-type') || '';
-    const result = contentType.includes('application/json')
-      ? await response.json()
-      : await response.text();
-    if (!response.ok) {
-      const isHtml = contentType.includes('text/html')
-        || (typeof result === 'string' && /<html[\s>]/i.test(result));
-      if (isHtml) {
-        throw new Error(response.status === 404
-          ? 'Mini App API manzili topilmadi. Ilovani backend ulangan Render manzilidan oching.'
-          : `Server xatosi (${response.status}).`);
+    if (contentType.includes('application/json')) {
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('Server javobini o‘qib bo‘lmadi. Qayta urinib ko‘ring.');
       }
-      throw new Error(typeof result === 'string' ? result : result.error || 'So‘rov bajarilmadi.');
+      if (!response.ok) throw new Error(result?.error || `So‘rov bajarilmadi (${response.status}).`);
+      return result;
     }
-    return result;
+    const result = await response.text();
+    const isHtml = contentType.includes('text/html') || /<(?:!doctype\s+html|html[\s>])/i.test(result);
+    if (isHtml && (response.ok || response.status === 404)) {
+      throw new Error('Mini App API manzili topilmadi. Ilovani bot orqali qayta oching.');
+    }
+    throw new Error(!isHtml && !response.ok && result.trim() ? result : `Server xatosi (${response.status}).`);
   };
   const showError = (message) => {
     root.classList.remove('loading');
     root.replaceChildren(el('div', message, 'error'));
   };
   const showInline = (container, message, isError = true) => {
-    container.prepend(el('div', message, isError ? 'notice error' : 'notice'));
+    const previous = container.querySelector(':scope > .inline-feedback');
+    const feedback = el('div', message, isError ? 'notice inline-feedback error' : 'notice inline-feedback');
+    feedback.setAttribute('role', isError ? 'alert' : 'status');
+    if (previous) previous.replaceWith(feedback);
+    else container.prepend(feedback);
+    feedback.scrollIntoView({block: 'nearest'});
+  };
+  const filePicker = (input, title) => {
+    const box = el('span', undefined, 'file-picker');
+    const caption = el('span', title);
+    input.setAttribute('aria-label', title);
+    input.addEventListener('change', () => {
+      caption.textContent = [...input.files].map(file => file.name).join(', ') || title;
+    });
+    box.append(caption, input);
+    return box;
   };
   const loadMedia = async (url, media) => {
+    const unavailable = () => media.replaceWith(el('div', 'Rasm yuklanmadi', 'media-unavailable'));
+    media.addEventListener('error', unavailable, {once:true});
     try {
       const response = await fetch(url, {headers});
       if (!response.ok) throw new Error('Media ochilmadi');
       media.src = URL.createObjectURL(await response.blob());
     } catch (_) {
-      media.alt = 'Rasm yuklanmadi';
+      unavailable();
     }
   };
   const makeField = (label, control) => {
@@ -617,10 +682,15 @@
     loadMedia(profile.photo, media);
     return media;
   };
-  const uploadReceipt = async (file, endpoint, container) => {
+  const uploadReceipt = async (file, endpoint, container, note, picker) => {
+    const selected = picker.querySelector('select').selectedOptions[0];
+    if (!selected?.value) return showInline(container, 'To‘lov qilgan kartangizni tanlang.');
     if (!file) return showInline(container, 'Chek faylini tanlang.');
     if (file.size > maxUploadBytes) return showInline(container, 'Fayl 5 MB dan oshmasligi kerak.');
     const form = new FormData();
+    form.append('card_type', selected.textContent);
+    form.append('card_number', selected.value);
+    form.append('note', note);
     form.append('file', file);
     try {
       const result = await api(endpoint, {method: 'POST', body: form});
@@ -632,14 +702,45 @@
       showInline(container, error.message);
     }
   };
-  const makeReceiptControl = (endpoint, label) => {
+  const readCards = details => {
+    try {
+      const cards = JSON.parse(details);
+      if (Array.isArray(cards) && cards.every(c => c?.type && c.number)) return cards;
+    } catch {}
+    return details && !details.startsWith('Admin ') ? [{type: 'Karta', number: details}] : [];
+  };
+  const cardPicker = details => {
+    const cards = readCards(details);
+    const select = makeSelect(cards.map(c => ({label: c.type, value: c.number})), 'Karta turini tanlang');
+    const number = el('p');
+    select.onchange = () => { number.textContent = select.value ? 'Karta raqami: ' + select.value : ''; };
+    const group = el('div');
+    group.append(makeField('Karta turi', select), number);
+    return group;
+  };
+  const noteInput = () => {
+    const input = el('textarea');
+    input.maxLength = 500;
+    input.placeholder = 'Izoh (ixtiyoriy)';
+    return input;
+  };
+  const showNotes = (card, order) => {
+    for (const [key, label] of [['note', 'Buyurtma izohi'], ['decision_note', 'Admin izohi'],
+        ['cancel_note', 'Bekor qilish izohi']]) {
+      if (order[key]) card.append(el('p', label + ': ' + order[key]));
+    }
+  };
+  const makeReceiptControl = (endpoint, label, details) => {
     const box = el('div', undefined, 'field');
+    const picker = cardPicker(details);
+    box.append(picker);
     box.append(el('span', label));
     const input = el('input');
     input.type = 'file';
     input.accept = '*/*';
-    const send = button('Chekni yuborish', () => uploadReceipt(input.files[0], endpoint, box));
-    box.append(input, send);
+    const note = noteInput();
+    const send = button('Chekni yuborish', () => uploadReceipt(input.files[0], endpoint, box, note.value.trim(), picker));
+    box.append(filePicker(input, '📎 Chek faylini tanlang'), note, send);
     return box;
   };
   const renderHome = () => {
@@ -660,9 +761,6 @@
       }, 'secondary'));
     }
     panel.append(actions);
-    if (!bootstrap.fee.configured) {
-      panel.append(el('div', 'Buyurtma to‘lovi admin tomonidan sozlanmoqda.', 'notice'));
-    }
     return panel;
   };
   const renderOrderForm = () => {
@@ -716,19 +814,21 @@
       locationBox,
       makeField('Xizmat turi', service),
       makeField('Xizmat hududi', area),
-      makeField('Tashrif sanasi va vaqti', dateTime),
-      makeField('Tashrif manzili', address),
     );
-    form.append(makeField('Telefon raqami', phone), makeField('Izoh (ixtiyoriy)', note));
     const candidateHeading = el('h3', 'Hududda xizmat ko‘rsatuvchi Qorbobolar');
     const candidates = el('div', undefined, 'grid');
     const profileNotice = el('div', undefined, 'catalog-status');
+    const feeNotice = el('div',
+      'Buyurtma boji xizmat narxidan foizda hisoblanadi. Qolgan summani Qorboboga to‘laysiz. Xizmat bajarilmasa, boj 3 ish kuni ichida qaytariladi.',
+      'notice');
     let selectedProfile = null;
     let catalogRequest = 0;
     const refreshProfiles = async () => {
       const requestNumber = ++catalogRequest;
       candidates.replaceChildren();
       selectedProfile = null;
+      dateTime.value = '';
+      checkTime();
       if (!service.value || !area.value) {
         profileNotice.textContent = 'Avval xizmat turi va hududni tanlang.';
         return;
@@ -754,10 +854,16 @@
             el('div', `Yo‘nalish: ${profile.route}`, 'profile-detail'),
             el('div', `Kiyim rangi: ${profile.color || 'Ko‘rsatilmagan'}`, 'profile-detail'),
             el('div', `Hudud: ${profile.area}`, 'profile-detail'),
+            el('div', `Xizmat narxi: ${profile.service_price} so‘m`, 'profile-detail'),
+            el('div',
+              `Buyurtma boji (${profile.buyer_fee_percent}%): ${Math.floor((profile.service_price * profile.buyer_fee_percent + 50) / 100)} so‘m`,
+              'profile-detail'),
           );
           card.append(mediaElement(profile), info);
           const choose = () => {
             selectedProfile = profile;
+            checkTime();
+            visitField.scrollIntoView({block: 'nearest'});
             for (const child of candidates.children) {
               child.classList.toggle('selected', child === card);
             }
@@ -772,15 +878,45 @@
           candidates.append(card);
         }
       } catch (error) {
-        profileNotice.textContent = error.message;
+        if (requestNumber === catalogRequest) profileNotice.textContent = error.message;
       }
     };
     service.addEventListener('change', refreshProfiles);
     area.addEventListener('change', refreshProfiles);
     form.append(candidateHeading, profileNotice, candidates);
-    const submit = el('button', 'Buyurtmani tasdiqlash');
+    const visitField = makeField('Tashrif sanasi va vaqti (Toshkent)', dateTime);
+    const warning = el('div');
+    const submit = el('button', 'Buyurtma berish');
+    let busy = false;
+    let checkId = 0;
+    const showBusy = value => {
+      busy = value;
+      warning.className = value ? 'notice error' : '';
+      warning.textContent = value ? 'Ushbu tanlagan vaqtingizda qorbobo uyingizga yetib kelaolmaydi!' : '';
+      submit.textContent = value ? 'Buyurtma berishga urinib ko‘rish' : 'Buyurtma berish';
+    };
+    const checkTime = async () => {
+      const id = ++checkId;
+      showBusy(false);
+      visitField.style.display = selectedProfile ? '' : 'none';
+      submit.disabled = true;
+      if (!selectedProfile || !dateTime.value) return;
+      try {
+        const query = new URLSearchParams({profile_id: selectedProfile.id, date_time: dateTime.value});
+        const result = await api('/api/availability?' + query);
+        if (id === checkId) showBusy(result.busy);
+      } catch (error) {
+        if (id === checkId) warning.textContent = error.message;
+      } finally {
+        if (id === checkId) submit.disabled = false;
+      }
+    };
+    dateTime.addEventListener('input', checkTime);
+    checkTime();
+    form.append(visitField, makeField('Tashrif manzili', address),
+      makeField('Telefon raqami', phone), makeField('Izoh (ixtiyoriy)', note), feeNotice);
     submit.type = 'submit';
-    form.append(submit);
+    form.append(warning, submit);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (!selectedProfile) return showInline(panel, 'Avval Qorboboni tanlang.');
@@ -795,6 +931,7 @@
           body: JSON.stringify({
             service_type: service.value,
             area_id: Number(area.value),
+            request_override: busy,
             date_time: dateTime.value,
             address: address.value.trim(),
             phone: phone.value.trim(),
@@ -803,71 +940,122 @@
           }),
         });
         await refreshBootstrap();
-        notice = result.message || 'Buyurtma yaratildi. To‘lov ma’lumotlari va chek yuborish formasi Faoliyatlar bo‘limida mavjud.';
+        notice = result.notification_warning || busy
+          ? result.message
+          : `Buyurtma #${result.order.id} yaratildi. Quyida karta turini tanlang va to‘lov chekini yuboring.`;
         noticeIsError = Boolean(result.notification_warning);
         activeTab = 'activity';
         render();
+        window.scrollTo(0, 0);
       } catch (error) {
-        showInline(panel, error.message);
+        if (error.message.includes('uyingizga yetib')) showBusy(true);
+        else showInline(panel, error.message);
         submit.disabled = false;
       }
     });
     panel.append(form);
     return panel;
   };
-  const renderCourierForm = () => {
+  const renderCourierForm = (editingProfile = null, adminUserId = null) => {
+    const isEditing = Boolean(editingProfile);
+    const isAdminEdit = adminUserId !== null;
     const panel = el('section', undefined, 'panel');
-    panel.append(el('h2', '🎅 Qorbobo bo‘lish'));
+    panel.append(el('h2', isEditing ? '✏️ Profilni tahrirlash' : '🎅 Qorbobo bo‘lish'));
     panel.append(el(
       'div',
-      'Rad etilgan yoki faolsizlantirilgan profilingiz bo‘lsa, yangilangan ma’lumot bilan qayta ariza yuborishingiz mumkin.',
+      'Xizmat narxini 30 000–300 000 so‘m oralig‘ida kiriting. Buyurtmachidan admin belgilagan foiz miqdorida qaytariladigan buyurtma boji olinadi.',
       'notice',
     ));
-    const profiles = el('div', undefined, 'order-list');
-    for (const profile of bootstrap.courier_profiles) {
-      const item = el('div', undefined, 'order-item');
-      item.append(el('h3', profile.name), el('p', `${profile.route} · ${profile.color}`),
-        el('span', profile.status, `status${profile.status === 'Rad etilgan' ? ' rejected' : ' pending'}`));
-      profiles.append(item);
-    }
-    if (bootstrap.courier_profiles.length) {
-      panel.append(el('h3', 'Arizalaringiz'), profiles);
-    }
     const fee = bootstrap.courier_fee;
-    if (fee) {
+    if (!isEditing && fee) {
       const feeCard = el('section', undefined, 'payment');
-      feeCard.append(el('h3', '💳 Kuryerlik boji'), el('div', `Summa: ${fee.amount} so‘m`, 'pay-line'),
+      feeCard.append(el('h3', '💳 Bir martalik Tizim boji'), el('div', `Summa: ${fee.amount} so‘m`, 'pay-line'),
         el('div', `To‘lov turi: ${fee.method}`, 'pay-line'),
-        el('div', `To‘lov ma’lumoti: ${fee.details}`, 'pay-line'),
         el('span', `Holat: ${fee.status}`, `status${fee.status === 'Rad etildi' ? ' rejected' : ' pending'}`));
+      feeCard.append(el(
+        'p',
+        'Tizim buyurtma topib berishni kafolatlamaydi. Tizim mos buyurtmalarni sizga yuboradi; buyurtmani bekor qilish uchun admin bilan bog‘laning.',
+        'pay-line',
+      ));
+      if (fee.receipt_note) feeCard.append(el('p', 'Chek izohi: ' + fee.receipt_note));
       if (fee.payment_at) {
         feeCard.append(el('div', `To‘lov sanasi: ${new Date(fee.payment_at * 1000).toLocaleString('uz-UZ')}`, 'pay-line'));
       }
       if (fee.status !== 'Tasdiqlandi' && fee.status !== 'Tekshirilmoqda') {
-        feeCard.append(makeReceiptControl('/api/courier/fee/receipt', 'Kuryerlik boji chekini yuboring'));
+        feeCard.append(makeReceiptControl('/api/courier/fee/receipt', 'Tizim boji chekini yuboring', fee.details));
+      }
+      panel.append(feeCard);
+    } else if (!isEditing) {
+      const feeCard = el('section', undefined, 'payment');
+      feeCard.append(
+        el('h3', '💳 Bir martalik Tizim boji'),
+        el('div', `Summa: ${bootstrap.courier_system_fee_amount} so‘m`, 'pay-line'),
+        el('div', `To‘lov turi: ${bootstrap.fee.method}`, 'pay-line'),
+        ...(bootstrap.fee.configured ? [cardPicker(bootstrap.fee.details)] : []),
+        el('p',
+          'Tizim mos buyurtmalarni yuboradi, lekin buyurtma topilishini kafolatlamaydi. Buyurtmani bekor qilish uchun admin bilan bog‘laning.',
+          'pay-line'),
+      );
+      if (!bootstrap.fee.configured) {
+        feeCard.append(el('div', 'Tizim boji yoki to‘lov rekvizitlari admin tomonidan sozlanmagan.', 'notice error'));
       }
       panel.append(feeCard);
     }
+    const existingRoutes = new Set(bootstrap.courier_profiles.map(profile => profile.route));
+    const availableServices = isEditing || isAdminEdit
+      ? bootstrap.services
+      : bootstrap.services.filter(service => !existingRoutes.has(service));
+    if (!isEditing && !isAdminEdit && bootstrap.courier_profiles.length) {
+      const currentProfiles = bootstrap.courier_profiles
+        .map(profile => `${profile.route} · ${profile.status}`).join('; ');
+      panel.append(el(
+        'div',
+        `Mavjud arizalaringiz: ${currentProfiles}. Profilni Profil bo‘limidan ko‘rishingiz mumkin.`,
+        'notice',
+      ));
+    }
+    if (!availableServices.length) {
+      panel.append(
+        el('div', 'Barcha yo‘nalishlar bo‘yicha profilingiz mavjud. Profil ma’lumotlarini Profil bo‘limidan tahrirlashingiz mumkin.', 'notice'),
+        button('Profil bo‘limiga o‘tish', () => setTab('profile'), 'secondary'),
+      );
+      return panel;
+    }
     const form = el('form');
-    const route = makeSelect(bootstrap.services.map(value => ({value, label: value})), 'Yo‘nalishni tanlang');
+    const route = makeSelect(availableServices.map(value => ({value, label: value})), 'Yo‘nalishni tanlang');
+    route.value = editingProfile?.route || '';
     const name = el('input');
     name.autocomplete = 'given-name';
+    name.value = editingProfile?.name || '';
     const surname = el('input');
     surname.autocomplete = 'family-name';
+    surname.value = editingProfile?.surname || '';
     const address = el('textarea');
+    address.value = editingProfile?.address || '';
     const phone = el('input');
     phone.type = 'tel';
     phone.autocomplete = 'tel';
+    phone.value = editingProfile?.phone || '';
     const color = el('input');
     color.placeholder = 'Masalan: Qizil';
+    color.value = editingProfile?.color || '';
+    const servicePrice = el('input');
+    servicePrice.type = 'number';
+    servicePrice.min = '30000';
+    servicePrice.max = '300000';
+    servicePrice.step = '1000';
+    servicePrice.value = String(editingProfile?.service_price || '');
     const qorizSection = el('section');
     const qorqizName = el('input');
+    qorqizName.value = editingProfile?.qorqiz_name || '';
     const qorqizSurname = el('input');
+    qorqizSurname.value = editingProfile?.qorqiz_surname || '';
     const qorqizPhone = el('input');
     qorqizPhone.type = 'tel';
+    qorqizPhone.value = editingProfile?.qorqiz_phone || '';
     qorizSection.append(makeField('Qorqiz ismi', qorqizName),
       makeField('Qorqiz familiyasi', qorqizSurname), makeField('Qorqiz telefoni', qorqizPhone));
-    qorizSection.hidden = true;
+    qorizSection.hidden = route.value !== 'Qorbobo va Qorqiz';
     route.addEventListener('change', () => {
       qorizSection.hidden = route.value !== 'Qorbobo va Qorqiz';
     });
@@ -878,6 +1066,7 @@
       makeField('Manzil', address),
       makeField('Telefon', phone),
       makeField('Qorbobo kiyimining rangi', color),
+      makeField('Xizmat narxi (30 000–300 000 so‘m)', servicePrice),
     );
     form.append(qorizSection);
     const areaBox = el('div', undefined, 'field');
@@ -888,17 +1077,40 @@
       const checkbox = el('input');
       checkbox.type = 'checkbox';
       checkbox.value = String(area.area_id);
+      checkbox.checked = Boolean(editingProfile?.area_ids?.includes(area.area_id));
       label.append(checkbox, el('span', area.name));
       areaGrid.append(label);
     }
     areaBox.append(areaGrid);
     form.append(areaBox);
+    const gap = el('input');
+    gap.type = 'number';
+    gap.min = '1';
+    gap.required = true;
+    gap.value = editingProfile?.gap_minutes || '';
+    form.append(makeField('Buyurtmalarni qabul qilish oraliq vaqtini belgilang (daqiqalarda), bu vaqt oralig‘ida buyurtmalar qabul qilinmaydi yoki sizga so‘rov tariqasida yuboriladi.', gap));
     const photos = el('input');
     photos.type = 'file';
     photos.accept = 'image/*,.gif';
     photos.multiple = true;
-    form.append(makeField('Profil rasmi yoki GIF (1–2 ta, har biri 5 MB gacha)', photos));
-    const submit = el('button', 'Arizani yuborish');
+    if (editingProfile?.photos?.length) {
+      const currentPhotos = el('div', undefined, 'actions');
+      for (const photo of editingProfile.photos) {
+        const image = el('img');
+        image.alt = 'Joriy profil rasmi';
+        image.className = 'admin-media';
+        loadMedia(photo.url, image);
+        currentPhotos.append(image);
+      }
+      form.append(currentPhotos);
+    }
+    form.append(makeField(
+      isEditing
+        ? 'Yangi rasm/GIF (ixtiyoriy; bo‘sh qoldirilsa eskisi saqlanadi)'
+        : 'Qorbobo kiyimidagi rasmingizni kiriting (bu rasm hammaga ko‘rinadi, profil bo‘limida tahrirlashingiz mumkin)',
+      filePicker(photos, 'Rasm yoki GIF tanlang (1–2 ta, har biri 5 MB gacha)'),
+    ));
+    const submit = el('button', isEditing ? 'Profilni saqlash' : 'Arizani yuborish');
     submit.type = 'submit';
     form.append(submit);
     form.addEventListener('submit', async event => {
@@ -906,15 +1118,21 @@
       const selectedAreas = [...areaGrid.querySelectorAll('input:checked')].map(input => input.value);
       const selectedPhotos = [...photos.files];
       if (!route.value || !name.value.trim() || !surname.value.trim() || !address.value.trim()
-          || !phone.value.trim() || !color.value.trim() || !selectedAreas.length) {
+          || !phone.value.trim() || !color.value.trim() || !servicePrice.value
+          || !selectedAreas.length) {
         return showInline(panel, 'Barcha maydonlarni to‘ldiring va kamida bitta hududni tanlang.');
+      }
+      if (Number(servicePrice.value) < 30000 || Number(servicePrice.value) > 300000
+          || !Number.isInteger(Number(servicePrice.value))) {
+        return showInline(panel, 'Xizmat narxi 30 000–300 000 so‘m oralig‘ida bo‘lsin.');
       }
       if (route.value === 'Qorbobo va Qorqiz'
           && (!qorqizName.value.trim() || !qorqizSurname.value.trim() || !qorqizPhone.value.trim())) {
         return showInline(panel, 'Qorqiz ma’lumotlarini to‘ldiring.');
       }
-      if (selectedPhotos.length < 1 || selectedPhotos.length > 2
-          || (route.value === 'Qorbobo' && selectedPhotos.length !== 1)) {
+      const photoCount = selectedPhotos.length || editingProfile?.photos?.length || 0;
+      if ((!isEditing && photoCount < 1) || photoCount > 2
+          || (route.value === 'Qorbobo' && photoCount !== 1)) {
         return showInline(panel, 'Qorbobo yo‘nalishi uchun 1 ta, juftlik uchun 1 yoki 2 ta rasm tanlang.');
       }
       if (selectedPhotos.some(file => file.size > maxUploadBytes)) {
@@ -928,15 +1146,26 @@
       data.append('address', address.value.trim());
       data.append('phone', phone.value.trim());
       data.append('costume_color', color.value.trim());
+      data.append('gap_minutes', gap.value);
+      data.append('service_price', servicePrice.value);
       data.append('areas', JSON.stringify(selectedAreas));
       data.append('qorqiz_name', qorqizName.value.trim());
       data.append('qorqiz_surname', qorqizSurname.value.trim());
       data.append('qorqiz_phone', qorqizPhone.value.trim());
+      if (isEditing) data.append('profile_id', String(editingProfile.id));
       for (const file of selectedPhotos) data.append('photos', file);
       try {
-        const result = await api('/api/courier/apply', {method: 'POST', body: data});
+        const endpoint = isAdminEdit
+          ? `/api/admin/users/${adminUserId}/profiles`
+          : '/api/courier/apply';
+        const result = await api(endpoint, {method: 'POST', body: data});
         await refreshBootstrap();
+        if (isAdminEdit) {
+          adminUserData = await api(`/api/admin/users/${adminUserId}`);
+          await refreshAdminDashboard();
+        }
         notice = result.message;
+        if (isAdminEdit) notice = 'Foydalanuvchi profili yangilandi.';
         noticeIsError = false;
         render();
       } catch (error) {
@@ -947,12 +1176,238 @@
     panel.append(form);
     return panel;
   };
+  const renderProfile = () => {
+    const panel = el('section', undefined, 'profile-page');
+    const {user, referral} = bootstrap;
+    const coins = referral.balance_half_units / 2;
+    const number = new Intl.NumberFormat('uz-UZ');
+    const names = [user.first_name, user.last_name].map(name => (name || '').trim()).filter(Boolean);
+    const initials = names.map(name => Array.from(name)[0]).join('').toUpperCase();
+    const avatar = el('div', initials || '👤', 'profile-avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    const identity = el('div');
+    identity.append(
+      el('h2', names.join(' ') || (user.username ? `@${user.username}` : 'Telegram foydalanuvchisi')),
+      el('p', `Telegram ID · ${user.id}`),
+    );
+    if (user.created_at > 0) {
+      const joined = new Date(user.created_at * 1000).toLocaleDateString('uz-UZ', {
+        day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Tashkent',
+      });
+      identity.append(el('p', `${joined} dan beri biz bilan`));
+    }
+    const account = el('section', undefined, 'profile-section profile-account');
+    account.append(avatar, identity);
+    panel.append(account);
+
+    const invite = el('section', undefined, 'profile-section profile-invite');
+    invite.append(
+      el('h2', 'Do‘stlarni taklif qiling'),
+      el('p', 'Do‘stingizning har bir tasdiqlangan buyurtmasi uchun sizga 2 qorparcha, do‘stingizga 0,5 qorparcha beriladi.'),
+    );
+    if (bootstrap.invite_url) {
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(bootstrap.invite_url)}`
+        + `&text=${encodeURIComponent('Qorbobo xizmatlaridan foydalaning va qorparcha yig‘ing!')}`;
+      invite.append(button('👥 Do‘stlarni taklif qilish', () => {
+        if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+        else window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      }));
+    }
+    panel.append(invite);
+
+    const stats = el('dl', undefined, 'profile-stats');
+    for (const [label, value] of [
+      ['Buyurtmalar', bootstrap.customer_order_count ?? bootstrap.customer_orders.length],
+      ['Taklif qilingan do‘stlar', referral.friend_count],
+      ['Qorparcha', coins],
+    ]) {
+      const stat = el('div', undefined, 'profile-section profile-stat');
+      stat.append(el('dt', label), el('dd', number.format(value)));
+      stats.append(stat);
+    }
+    panel.append(stats, el('h2', 'Sozlamalar'));
+
+    const settings = el('div', undefined, 'profile-section profile-settings');
+    const language = el('div', undefined, 'profile-setting');
+    language.append(el('span', 'Ilova tili'), el('span', 'O‘zbekcha', 'profile-setting-value'));
+    settings.append(language);
+    panel.append(settings);
+    const settingDetails = (label) => {
+      const details = el('details');
+      const body = el('div', undefined, 'profile-setting-body');
+      details.append(el('summary', label, 'profile-setting'), body);
+      settings.append(details);
+      return body;
+    };
+
+    const profiles = settingDetails('Qorbobo profillari');
+    if (!bootstrap.courier_profiles.length) {
+      profiles.append(el('p', 'Qorbobo profili hali kiritilmagan.'));
+      profiles.append(button('🎅 Qorbobo bo‘lish', () => setTab('courier')));
+    }
+    for (const profile of bootstrap.courier_profiles) {
+      const card = el('article', undefined, 'order-item');
+      card.append(el('h3', `${profile.name} ${profile.surname}`.trim()));
+      const orderedFields = [
+        ['Yo‘nalish', profile.route],
+        ['Ism', profile.name],
+        ['Familiya', profile.surname],
+        ['Manzil', profile.address],
+        ['Telefon', profile.phone],
+        ['Buyurtmalar oralig‘i', (profile.gap_minutes || '—') + ' daqiqa'],
+        ['Xizmat narxi', `${profile.service_price} so‘m`],
+        ['Kiyim rangi', profile.color],
+      ];
+      if (profile.route === 'Qorbobo va Qorqiz') {
+        orderedFields.push(
+          ['Qorqiz ismi', profile.qorqiz_name],
+          ['Qorqiz familiyasi', profile.qorqiz_surname],
+          ['Qorqiz telefoni', profile.qorqiz_phone],
+        );
+      }
+      orderedFields.push(['Ish hududlari', profile.areas.join(', ') || '—']);
+      for (const [label, value] of orderedFields) {
+        card.append(el('p', `${label}: ${value || '—'}`));
+      }
+      card.append(el('span', profile.status,
+        `status${profile.status === 'Rad etilgan' ? ' rejected' : ' pending'}`));
+      for (const photo of profile.photos) {
+        const image = el('img');
+        image.alt = 'Profil rasmi';
+        image.className = 'admin-media';
+        loadMedia(photo.url, image);
+        card.append(image);
+      }
+      if (bootstrap.profile_edit_used) {
+        card.append(el('p', 'O‘z profilingizni tahrirlash uchun bir martalik ruxsat ishlatilgan. Keyingi tahrir uchun admin bilan bog‘laning.', 'subtle'));
+      } else {
+        card.append(button('✏️ Tahrirlash', () => {
+          card.append(renderCourierForm(profile));
+        }, 'secondary'));
+      }
+      profiles.append(card);
+    }
+
+    const withdrawalSettings = settingDetails('Qorparchani yechish');
+    withdrawalSettings.append(el('p', `Balans · ${number.format(coins * 500)} so‘m`));
+    if (!referral.withdrawals_open) {
+      withdrawalSettings.append(el('p', 'Yechib olish 2027-yil 3-yanvardan ochiladi.'));
+    }
+    if (referral.withdrawals_open && referral.balance_half_units > 20) {
+      const form = el('form');
+      const amount = el('input');
+      amount.type = 'number';
+      amount.min = '10.5';
+      amount.max = String(coins);
+      amount.step = '0.5';
+      amount.value = String(coins);
+      const cardNumber = el('input');
+      cardNumber.type = 'text';
+      cardNumber.inputMode = 'numeric';
+      cardNumber.autocomplete = 'cc-number';
+      const cardholderName = el('input');
+      cardholderName.autocomplete = 'cc-name';
+      form.append(
+        makeField('Yechiladigan qorparcha soni', amount),
+        makeField('Karta raqami', cardNumber),
+        makeField('Karta egasining ism-familiyasi', cardholderName),
+      );
+      const submit = el('button', 'Qorparchani yechib olish');
+      submit.type = 'submit';
+      form.append(submit);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const amountHalfUnits = Number(amount.value) * 2;
+        if (!Number.isInteger(amountHalfUnits) || amountHalfUnits <= 20
+            || amountHalfUnits > referral.balance_half_units) {
+          return showInline(form, '10 qorparchadan ko‘p va mavjud balansdan oshmaydigan summani kiriting.');
+        }
+        submit.disabled = true;
+        try {
+          await api('/api/qorparcha/withdrawals', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              amount_half_units: amountHalfUnits,
+              card_number: cardNumber.value,
+              cardholder_name: cardholderName.value,
+            }),
+          });
+          await refreshBootstrap();
+          notice = 'Yechib olish so‘rovi adminga yuborildi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(form, error.message);
+          submit.disabled = false;
+        }
+      });
+      withdrawalSettings.append(form);
+    } else if (referral.balance_half_units <= 20) {
+      withdrawalSettings.append(el('p', 'Yechish uchun balans 10 qorparchadan oshishi kerak.'));
+    }
+    if (referral.withdrawals.length) {
+      withdrawalSettings.append(el('h3', 'Yechib olish so‘rovlari'));
+      for (const withdrawal of referral.withdrawals) {
+        withdrawalSettings.append(el('p',
+          `#${withdrawal.id}: ${withdrawal.amount_half_units / 2} qorparcha · ${withdrawal.status}`));
+      }
+    }
+    const history = settingDetails('Qorparcha harakatlari');
+    if (!referral.entries.length) {
+      history.append(el('p', 'Hozircha qorparcha harakatlari yo‘q.'));
+    } else {
+      const labels = {
+        referral_inviter: 'Do‘st buyurtmasi uchun mukofot',
+        referral_friend: 'Taklif havolasi bonusi',
+        withdrawal: 'Yechib olindi',
+      };
+      for (const entry of referral.entries) {
+        const date = new Date(entry.created_at * 1000).toLocaleDateString('uz-UZ');
+        const amount = entry.amount_half_units / 2;
+        history.append(el('p',
+          `${labels[entry.source] || entry.source}: ${amount > 0 ? '+' : ''}${amount} qorparcha · ${date}`));
+      }
+    }
+    return panel;
+  };
+  const orderStatusLabel = (order) => {
+    switch (order.status) {
+      case 'Yakunlandi': return 'Bajarildi';
+      case 'Qayta ishlashga tayyor': return 'Bajarishga tayyor';
+      case 'Mijoz to‘lovi kutilmoqda':
+        if (order.buyer_payment_status === 'Tekshirilmoqda') return 'Buyurtmachi cheki tekshirilmoqda';
+        if (order.buyer_payment_status === 'Rad etildi') return 'Buyurtmachi cheki rad etildi';
+        break;
+      case 'Ijrochi to‘lovi kutilmoqda':
+        if (order.recipient_payment_status === 'Tekshirilmoqda') return 'Ijrochi cheki tekshirilmoqda';
+        if (order.recipient_payment_status === 'Rad etildi') return 'Ijrochi cheki rad etildi';
+        break;
+    }
+    return order.status || 'Holat ko‘rsatilmagan';
+  };
+  const visitLabel = value => (value || '').replace(/(\d{4})-(\d{2})-(\d{2})T(\d\d:\d\d)/g, '$3.$2.$1, $4');
   const orderCard = (order, role) => {
     const card = el('article', undefined, 'order-item');
-    card.append(el('h3', `🎁 Buyurtma #${order.id} · ${role}`));
-    card.append(el('span', order.status, `status${['Rad etildi', 'Bekor qilindi'].includes(order.status) ? ' rejected' : ' pending'}`));
-    card.append(el('p', `${order.service_type} · ${order.area} · ${order.color}`));
-    card.append(el('p', `${order.date_time} · ${order.address}`));
+    const statusLabel = orderStatusLabel(order);
+    const badge = el('span', statusLabel, 'status');
+    if (order.status === 'Yakunlandi') badge.classList.add('completed');
+    else if (['Bekor qilindi', 'Rad etildi'].includes(order.status) || statusLabel.endsWith('rad etildi')) badge.classList.add('rejected');
+    else if (order.status !== 'Qayta ishlashga tayyor') badge.classList.add('pending');
+    card.append(el('h5', `🎁 Buyurtma #${order.id}`), badge);
+    const details = [order.area, order.color].filter(Boolean).join(' · ');
+    if (details) card.append(el('p', details));
+    if (order.service_price) {
+      card.append(el('p', `Qorbobo xizmat narxi: ${order.service_price} so‘m`));
+      card.append(el('p', `Buyurtma boji (${order.fee_percent}%): ${order.fee_amount} so‘m`));
+      if (role === 'buyurtmachi') {
+        card.append(el('p', 'Xizmat narxining qolgan qismi ijrochi bilan alohida hisob-kitob qilinadi.'));
+      }
+    }
+    const visit = [visitLabel(order.date_time), order.address].filter(Boolean).join(' · ');
+    showNotes(card, order);
+    if (role === 'buyurtmachi' && order.receipt_note) card.append(el('p', 'Chek izohi: ' + order.receipt_note));
+    if (visit) card.append(el('p', visit));
     if (order.customer_name) card.append(el('p', `Buyurtmachi: ${order.customer_name}`));
     if (order.phone) card.append(el('p', `Telefon: ${order.phone}`));
     if (order.latitude !== null && order.longitude !== null) {
@@ -984,52 +1439,100 @@
     const payerKind = role === 'buyurtmachi' ? 'buyer' : 'recipient';
     const paymentStatus = payerKind === 'buyer' ? order.buyer_payment_status : order.recipient_payment_status;
     const paymentAt = payerKind === 'buyer' ? order.buyer_payment_at : order.recipient_payment_at;
-    card.append(el('p', `To‘lov holati: ${paymentStatus}`));
+    if (role === 'buyurtmachi' || paymentStatus !== 'Tasdiqlandi') {
+      card.append(el('p', `Buyurtma boji holati: ${paymentStatus}`));
+    }
     if (paymentAt) {
       card.append(el('p', `To‘lov sanasi: ${new Date(paymentAt * 1000).toLocaleString('uz-UZ')}`));
     }
-    if (paymentStatus !== 'Tasdiqlandi' && paymentStatus !== 'Tekshirilmoqda'
-        && !['Yakunlandi', 'Bekor qilindi'].includes(order.status)) {
+    if (role === 'buyurtmachi' && paymentStatus !== 'Tasdiqlandi' && paymentStatus !== 'Tekshirilmoqda'
+        && !['Vaqt tasdiqlanishi kutilmoqda', 'Yakunlandi', 'Bekor qilindi', 'Ma’lumotlar kiritilmoqda'].includes(order.status)) {
       card.append(el('p', `To‘lov: ${order.fee_amount} so‘m · ${order.fee_method}`));
-      card.append(el('p', `Rekvizitlar: ${order.fee_details}`));
-      card.append(makeReceiptControl(`/api/orders/${order.id}/receipt`, 'Chek rasmi yoki faylini yuboring'));
+      card.append(makeReceiptControl(`/api/orders/${order.id}/receipt`, 'Chek rasmi yoki faylini yuboring', order.fee_details));
+    }
+    if (role === 'buyurtmachi' && order.refund_status) {
+      card.append(el('p', `Buyurtma boji refund holati: ${order.refund_status}`));
+    }
+    if (role === 'buyurtmachi' && order.refund_available) {
+      card.append(button('💳 Buyurtma bojini qaytarishni so‘rash', async () => {
+        try {
+          await api(`/api/orders/${order.id}/refund`, {method: 'POST'});
+          await refreshBootstrap();
+          notice = 'Refund so‘rovi adminga yuborildi. Mablag‘ qo‘lda qaytariladi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }, 'secondary'));
+    } else if (role === 'buyurtmachi' && order.buyer_payment_status === 'Tasdiqlandi'
+        && order.status !== 'Yakunlandi' && !order.refund_status && order.refund_due_at) {
+      card.append(el('p',
+        `Xizmat bajarilmasa, ${new Date(order.refund_due_at * 1000).toLocaleDateString('uz-UZ')} dan refund so‘rashingiz mumkin.`,
+        'subtle'));
     }
     if (role === 'kuryer' && order.status === 'Qayta ishlashga tayyor') {
       const actions = el('div', undefined, 'actions');
-      actions.append(button('✅ Bajarildi', () => updateOrderStatus(order.id, 'Yakunlandi', card)));
-      actions.append(button('❌ Bekor qilindi', () => updateOrderStatus(order.id, 'Bekor qilindi', card), 'secondary'));
+      actions.append(button('✅ Bajarildi', () => updateOrderStatus(order.id, 'Yakunlandi', card, actions)));
+      const reason = noteInput();
+      card.append(makeField('Bekor qilish izohi (ixtiyoriy)', reason));
+      actions.append(button('❌ Bekor qilish', () => updateOrderStatus(order.id, 'Bekor qilindi', card, actions, reason.value), 'secondary'));
       card.append(actions);
     }
     return card;
   };
-  const updateOrderStatus = async (orderId, status, container) => {
+  const updateOrderStatus = async (orderId, status, container, actions, note = '') => {
+    for (const control of actions.children) control.disabled = true;
     try {
-      await api(`/api/courier/orders/${orderId}/status`, {
+      const result = await api(`/api/courier/orders/${orderId}/status`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({status}),
+        body: JSON.stringify({status, note}),
       });
-      await refreshBootstrap();
-      notice = `Buyurtma holati yangilandi: ${status}.`;
-      noticeIsError = false;
+      for (const orders of [bootstrap.customer_orders, bootstrap.courier_orders]) {
+        const index = orders.findIndex(order => order.id === orderId);
+        if (index !== -1) orders[index] = result.order;
+      }
+      notice = `Buyurtma holati yangilandi · ${orderStatusLabel(result.order)}.`;
+      noticeIsError = Boolean(result.notification_warning);
+      if (noticeIsError) notice += ' Ayrim Telegram bildirishnomalari yetkazilmadi.';
       render();
     } catch (error) {
       showInline(container, error.message);
+      for (const control of actions.children) control.disabled = false;
     }
   };
   const renderActivity = () => {
     const panel = el('section', undefined, 'panel');
+    const groups = new Map();
+    const roles = [
+      ['buyurtmachi', 'Buyurtmalarim', bootstrap.customer_orders],
+      ['kuryer', 'Menga biriktirilgan buyurtmalar', bootstrap.courier_orders],
+    ];
+    for (const [role, title, orders] of roles) {
+      for (const order of orders) {
+        const service = order.service_type?.trim() || 'Yo‘nalishi ko‘rsatilmagan buyurtmalar';
+        if (!groups.has(service)) groups.set(service, new Map());
+        const serviceRoles = groups.get(service);
+        if (!serviceRoles.has(role)) serviceRoles.set(role, {title, orders: []});
+        serviceRoles.get(role).orders.push(order);
+      }
+    }
     panel.append(el('h2', '📋 Faoliyatlarim'));
-    panel.append(el('h3', 'Buyurtmalarim'));
-    const customerOrders = el('div', undefined, 'order-list');
-    for (const order of bootstrap.customer_orders) customerOrders.append(orderCard(order, 'buyurtmachi'));
-    if (!bootstrap.customer_orders.length) customerOrders.append(el('div', 'Hozircha buyurtmalar yo‘q.', 'empty'));
-    panel.append(customerOrders);
-    panel.append(el('div', undefined, 'spacer'), el('h3', 'Kuryerlik buyurtmalari'));
-    const courierOrders = el('div', undefined, 'order-list');
-    for (const order of bootstrap.courier_orders) courierOrders.append(orderCard(order, 'kuryer'));
-    if (!bootstrap.courier_orders.length) courierOrders.append(el('div', 'Sizga biriktirilgan buyurtmalar yo‘q.', 'empty'));
-    panel.append(courierOrders);
+    if (!groups.size) {
+      panel.append(el('p', 'Sizda hozircha hech qanday buyurtma mavjud emas', 'empty'));
+      return panel;
+    }
+    for (const [service, serviceRoles] of groups) {
+      const section = el('section', undefined, 'activity-group');
+      section.append(el('h3', service));
+      for (const [role, group] of serviceRoles) {
+        const list = el('div', undefined, 'order-list');
+        for (const order of group.orders) list.append(orderCard(order, role));
+        section.append(el('h4', group.title), list);
+      }
+      panel.append(section);
+    }
     return panel;
   };
   const renderAdminReviews = (panel) => {
@@ -1038,14 +1541,22 @@
     for (const payment of adminDashboard.payments) {
       const card = el('article', undefined, 'admin-card');
       card.append(el('h3', payment.type === 'courier_fee'
-        ? '🎅 Kuryerlik boji'
+        ? '🎅 Tizim boji'
         : `🧾 Buyurtma #${payment.order_id} to‘lovi`));
-      card.append(el('p', `To‘lovchi: ${payment.payer}${payment.route ? ` · ${payment.route}` : ''}`));
-      card.append(el('p', `Summa: ${payment.amount} so‘m · Holat: ${payment.status}`));
-      if (payment.payment_at) {
+      if (!payment.report) card.append(el('p', `To‘lovchi: ${payment.payer}${payment.route ? ` · ${payment.route}` : ''}`));
+      if (!payment.report) card.append(el('p', `Summa: ${payment.amount} so‘m · Holat: ${payment.status}`));
+      if (!payment.report && payment.payment_at) {
         card.append(el('p', `To‘lov sanasi: ${new Date(payment.payment_at * 1000).toLocaleString('uz-UZ')}`));
       }
-      attachProtectedMedia(payment.receipt_url, card, 'Yuborilgan to‘lov cheki');
+      if (payment.report) {
+        const report = el('p', payment.report.replace(/^[^\n]*\n/, '')
+          .replace(/\nChekni ko‘rish va qaror chiqarish uchun Mini App admin bo‘limini oching\.$/, ''), 'payment-report');
+        card.append(report);
+      } else if (payment.order_note) card.append(el('p', 'Buyurtma izohi: ' + payment.order_note));
+      if (!payment.report && payment.note) card.append(el('p', 'Chek izohi: ' + payment.note));
+      const preview = el('div', undefined, 'receipt-preview');
+      card.append(preview);
+      attachProtectedMedia(payment.receipt_url, preview, 'Yuborilgan to‘lov cheki');
       const actions = el('div', undefined, 'actions');
       actions.append(button('✅ Tasdiqlash', async () => {
         try {
@@ -1086,6 +1597,7 @@
       const card = el('article', undefined, 'admin-card');
       card.append(el('h3', `${profile.name} · ${profile.route}`));
       card.append(el('p', `Telefon: ${profile.phone} · Rang: ${profile.color}`));
+      card.append(el('p', `Xizmat narxi: ${profile.service_price} so‘m`));
       card.append(el('p', `Manzil: ${profile.address}`));
       card.append(el('p', `Ish hududlari: ${profile.areas.join(', ') || '—'}`));
       if (profile.route === 'Qorbobo va Qorqiz') {
@@ -1116,22 +1628,119 @@
       card.append(actions);
       panel.append(card);
     }
+    panel.append(el('h3', 'Qorparcha yechish so‘rovlari'));
+    if (!adminDashboard.withdrawals.length) {
+      panel.append(el('div', 'Kutilayotgan yechib olish so‘rovi yo‘q.', 'empty'));
+    }
+    for (const withdrawal of adminDashboard.withdrawals) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', `So‘rov #${withdrawal.id} · Telegram ID ${withdrawal.user_id}`));
+      card.append(el('p',
+        `${withdrawal.amount_half_units / 2} qorparcha · ${withdrawal.amount_sum} so‘m`));
+      card.append(el('p', `Karta: ${withdrawal.card_number} · ${withdrawal.cardholder_name}`));
+      card.append(el('p', `Sana: ${new Date(withdrawal.requested_at * 1000).toLocaleString('uz-UZ')}`));
+      const actions = el('div', undefined, 'actions');
+      actions.append(button('✅ Qo‘lda to‘ladim', async () => {
+        try {
+          await submitAdminAction('/api/admin/review', {
+            type: 'withdrawal', id: withdrawal.id, decision: 'approve',
+          });
+          notice = 'Yechib olish to‘langan deb belgilandi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }));
+      actions.append(button('❌ Rad etish', async () => {
+        if (!window.confirm('Yechib olish so‘rovini rad etasizmi? Balans foydalanuvchiga qaytariladi.')) return;
+        try {
+          await submitAdminAction('/api/admin/review', {
+            type: 'withdrawal', id: withdrawal.id, decision: 'reject',
+          });
+          notice = 'Yechib olish so‘rovi rad etildi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }, 'secondary'));
+      card.append(actions);
+      panel.append(card);
+    }
+    panel.append(el('h3', 'Buyurtma boji refund so‘rovlari'));
+    if (!adminDashboard.refunds.length) {
+      panel.append(el('div', 'Kutilayotgan refund so‘rovi yo‘q.', 'empty'));
+    }
+    for (const refund of adminDashboard.refunds) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', `Buyurtma #${refund.id} · ${refund.customer_name}`));
+      card.append(el('p', `Telegram ID: ${refund.user_id} · Qaytariladigan summa: ${refund.amount} so‘m`));
+      card.append(el('p', `So‘rov: ${new Date(refund.requested_at * 1000).toLocaleString('uz-UZ')}`));
+      card.append(el('div', 'Mablag‘ni admin kartadan qo‘lda qaytargach tasdiqlang.', 'notice'));
+      const actions = el('div', undefined, 'actions');
+      actions.append(button('✅ Mablag‘ qaytarildi', async () => {
+        try {
+          await submitAdminAction('/api/admin/review', {
+            type: 'refund', id: refund.id, decision: 'approve',
+          });
+          notice = 'Refund qaytarilgan deb belgilandi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }));
+      actions.append(button('❌ Rad etish', async () => {
+        if (!window.confirm('Refund so‘rovini rad etasizmi?')) return;
+        try {
+          await submitAdminAction('/api/admin/review', {
+            type: 'refund', id: refund.id, decision: 'reject',
+          });
+          notice = 'Refund so‘rovi rad etildi.';
+          noticeIsError = false;
+          render();
+        } catch (error) {
+          showInline(card, error.message);
+        }
+      }, 'secondary'));
+      card.append(actions);
+      panel.append(card);
+    }
   };
   const renderAdminOrders = (panel) => {
     panel.append(el('h3', 'Faol buyurtmalar'));
     if (!adminDashboard.orders.length) panel.append(el('div', 'Faol buyurtma yo‘q.', 'empty'));
     for (const order of adminDashboard.orders) {
       const card = el('article', undefined, 'admin-card');
-      card.append(el('h3', `🎁 Buyurtma #${order.id} · ${order.status}`));
-      card.append(el('p', `${order.service_type} · ${order.area} · ${order.color}`));
-      card.append(el('p', `${order.date_time} · ${order.address}`));
+      card.append(el('h3', `🎁 Buyurtma #${order.id} · ${orderStatusLabel(order)}`));
+      card.append(el('p', [order.service_type, order.area, order.color].filter(Boolean).join(' · ')));
+      card.append(el('p', `Tashrif: ${visitLabel(order.date_time)} · ${order.address}`));
       card.append(el('p', `Buyurtmachi: ${order.customer_name || ''} · ${order.phone || ''}`));
-      card.append(el('p', `To‘lovlar: buyurtmachi ${order.buyer_payment_status}, Qorbobo ${order.recipient_payment_status}`));
+      showNotes(card, order);
+      if (order.status === 'Vaqt tasdiqlanishi kutilmoqda') {
+        card.append(el('p', 'Qorbobo ID ' + order.courier_id + ' · Band vaqt uchun so‘rov'));
+        card.append(el('p', 'So‘rov paytidagi to‘qnashuv: ' + visitLabel(order.time_conflict)));
+        const actions = el('div', undefined, 'actions');
+        card.append(actions);
+        const decision = el('div');
+        for (const approve of [true, false]) {
+          actions.append(button(approve ? 'Tasdiqlash' : 'Bekor qilish', () => {
+            const note = noteInput();
+            decision.replaceChildren(note, button(approve ? 'Tasdiqni yuborish' : 'Bekor qilishni tasdiqlash', async () => {
+              try {
+                await submitAdminAction('/api/admin/orders/' + order.id + '/time', {approve, note: note.value});
+                render();
+              } catch (error) { showInline(card, error.message); }
+            }));
+            note.focus();
+          }, 'secondary'));
+        }
+        card.append(decision);
+      }
+      card.append(el('p', `Buyurtma boji holati: ${order.buyer_payment_status}`));
       if (order.buyer_payment_at) {
         card.append(el('p', `Buyurtmachi to‘lovi sanasi: ${new Date(order.buyer_payment_at * 1000).toLocaleString('uz-UZ')}`));
-      }
-      if (order.recipient_payment_at) {
-        card.append(el('p', `Qorbobo to‘lovi sanasi: ${new Date(order.recipient_payment_at * 1000).toLocaleString('uz-UZ')}`));
       }
       if (order.latitude !== null && order.longitude !== null) {
         const map = el('a', '📍 Lokatsiya', 'map-link');
@@ -1193,18 +1802,42 @@
     }
   };
   const renderAdminSettings = (panel) => {
-    panel.append(el('h3', 'To‘lov sozlamalari'));
+    panel.append(el('h3', 'Xizmat va to‘lov sozlamalari'));
     const feeForm = el('form');
     const amount = el('input');
     amount.type = 'number';
     amount.min = '1';
     amount.step = '1';
     amount.value = String(adminDashboard.fee.amount || '');
-    const details = el('textarea');
-    details.maxLength = 300;
-    details.value = adminDashboard.fee.details || '';
-    feeForm.append(makeField('Bir martalik boj summasi (so‘m)', amount),
-      makeField('Karta ma’lumoti', details));
+    const percent = el('input');
+    percent.type = 'number';
+    percent.min = '1';
+    percent.max = '100';
+    percent.step = '1';
+    percent.value = String(adminDashboard.fee.percent || '');
+    const rows = el('div');
+    const addCard = (card = {}) => {
+      const row = el('div', undefined, 'admin-card');
+      const type = el('input');
+      const number = el('input');
+      type.value = card.type || '';
+      type.placeholder = 'Uzcard, Humo…';
+      number.inputMode = 'numeric';
+      number.value = card.number || '';
+      row.append(makeField('Karta turi', type), makeField('Karta raqami', number),
+        button('O‘chirish', () => row.remove(), 'secondary'));
+      rows.append(row);
+    };
+    readCards(adminDashboard.fee.details).forEach(addCard);
+    if (!rows.children.length) addCard();
+    feeForm.append(makeField('Bir martalik Tizim boji (so‘m)', amount),
+      makeField('Buyurtma boji foizi (1–100%)', percent),
+      rows, button('+ Karta qo‘shish', () => addCard(), 'secondary'));
+    feeForm.append(el(
+      'div',
+      'Tizim boji Qorbobo profilini faollashtirish uchun bir marta olinadi. Buyurtma boji esa har bir buyurtmada Qorbobo xizmat narxidan foizda hisoblanadi.',
+      'notice',
+    ));
     const saveFee = el('button', 'To‘lov ma’lumotlarini saqlash');
     saveFee.type = 'submit';
     feeForm.append(saveFee);
@@ -1212,8 +1845,12 @@
       event.preventDefault();
       try {
         await submitAdminAction('/api/admin/settings', {
-          amount: Number(amount.value),
-          details: details.value.trim(),
+          system_fee_amount: Number(amount.value),
+          buyer_fee_percent: Number(percent.value),
+          cards: [...rows.children].map(row => {
+            const [type, number] = row.querySelectorAll('input');
+            return {type: type.value.trim(), number: number.value.trim()};
+          }),
         });
         notice = 'To‘lov sozlamalari saqlandi.';
         noticeIsError = false;
@@ -1277,6 +1914,47 @@
     });
     panel.append(areaForm);
   };
+  const renderAdminUsers = (panel) => {
+    panel.append(el('h3', 'Telegram ID orqali profil tahrirlash'));
+    const form = el('form');
+    const userIdInput = el('input');
+    userIdInput.type = 'text';
+    userIdInput.inputMode = 'numeric';
+    userIdInput.placeholder = 'Telegram foydalanuvchi ID';
+    form.append(makeField('Foydalanuvchi ID', userIdInput));
+    const lookup = el('button', 'Foydalanuvchini topish');
+    lookup.type = 'submit';
+    form.append(lookup);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const userId = userIdInput.value.trim();
+      if (!/^\d+$/.test(userId)) return showInline(form, 'To‘g‘ri Telegram ID kiriting.');
+      lookup.disabled = true;
+      try {
+        adminUserData = await api(`/api/admin/users/${userId}`);
+        render();
+      } catch (error) {
+        showInline(form, error.message);
+        lookup.disabled = false;
+      }
+    });
+    panel.append(form);
+    if (!adminUserData) return;
+    panel.append(el('div', `Telegram ID: ${adminUserData.user_id}`, 'notice'));
+    panel.append(el('p',
+      `Qorparcha balansi: ${adminUserData.qorparcha_balance_half_units / 2} ta`));
+    if (!adminUserData.profiles.length) {
+      panel.append(el('div', 'Bu foydalanuvchida Qorbobo profili yo‘q.', 'empty'));
+      return;
+    }
+    for (const profile of adminUserData.profiles) {
+      const card = el('article', undefined, 'admin-card');
+      card.append(el('h3', `${profile.name} · ${profile.route} · ${profile.status}`));
+      for (const photo of profile.photos) attachProtectedMedia(photo.url, card, profile.name);
+      card.append(renderCourierForm(profile, adminUserData.user_id));
+      panel.append(card);
+    }
+  };
   const renderAdmin = () => {
     const panel = el('section', undefined, 'panel');
     panel.append(el('h2', '🛠 Admin boshqaruvi'));
@@ -1298,6 +1976,7 @@
       ['orders', 'Buyurtmalar'],
       ['couriers', 'Qorbobolar'],
       ['settings', 'Sozlamalar'],
+      ['users', 'Foydalanuvchilar'],
     ];
     const subnav = el('div', undefined, 'admin-subnav');
     for (const [section, label] of sections) {
@@ -1310,6 +1989,7 @@
     if (adminSection === 'reviews') renderAdminReviews(panel);
     else if (adminSection === 'orders') renderAdminOrders(panel);
     else if (adminSection === 'couriers') renderAdminCouriers(panel);
+    else if (adminSection === 'users') renderAdminUsers(panel);
     else renderAdminSettings(panel);
     panel.append(button('🔄 Yangilash', async () => {
       try {
@@ -1324,15 +2004,19 @@
   const setTab = async (tab) => {
     activeTab = tab;
     notice = '';
-    if (tab === 'admin') {
+    if (tab === 'admin' || tab === 'activity') {
       try {
-        await refreshAdminDashboard();
+        if (tab === 'admin') await refreshAdminDashboard();
+        else await refreshBootstrap();
       } catch (error) {
+        if (activeTab !== tab) return;
         notice = error.message;
         noticeIsError = true;
       }
+      if (activeTab !== tab) return;
     }
     render();
+    window.scrollTo(0, 0);
   };
   const render = () => {
     const nav = el('nav', undefined, 'tabs');
@@ -1342,18 +2026,20 @@
       ['order', '🎁', 'Buyurtma'],
       ['courier', '🎅', 'Qorbobo'],
       ['activity', '📋', 'Faoliyatlar'],
+      ['profile', '👤', 'Profil'],
     ];
     if (bootstrap.is_admin) views.push(['admin', '🛠', 'Admin']);
     for (const [tab, icon, title] of views) {
       const tabButton = button('', () => setTab(tab), activeTab === tab ? 'active' : '');
       tabButton.setAttribute('aria-label', title);
-      tabButton.append(el('span', icon, 'tab-icon'), el('span', title, 'tab-label'));
+      tabButton.append(el('span', icon, 'tab-icon'), el('span', tab === 'home' ? 'Asosiy' : title, 'tab-label'));
       nav.append(tabButton);
     }
     let content;
     if (activeTab === 'order') content = renderOrderForm();
     else if (activeTab === 'courier') content = renderCourierForm();
     else if (activeTab === 'activity') content = renderActivity();
+    else if (activeTab === 'profile') content = renderProfile();
     else if (activeTab === 'admin' && bootstrap.is_admin) content = renderAdmin();
     else content = renderHome();
     root.classList.remove('loading');
@@ -1366,7 +2052,7 @@
     try {
       await refreshBootstrap();
       const requestedTab = new URLSearchParams(window.location.search).get('tab');
-      if (['home', 'order', 'courier', 'activity'].includes(requestedTab)) activeTab = requestedTab;
+      if (['home', 'order', 'courier', 'activity', 'profile'].includes(requestedTab)) activeTab = requestedTab;
       if (bootstrap.is_admin && requestedTab === 'admin') activeTab = 'admin';
       if (!bootstrap.is_admin && requestedTab === 'admin') activeTab = 'home';
       if (activeTab === 'admin') await refreshAdminDashboard();
