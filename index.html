@@ -30,6 +30,13 @@
     input::placeholder,textarea::placeholder { color:#a2b8d3; }
     .receipt-preview { margin:14px 0; }
     .receipt-preview a { display:block; padding:12px; border-radius:12px; background:var(--soft); }
+    .order-facts { margin:12px 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px 16px; }
+    .order-facts dt { font-size:13px; color:var(--muted); }
+    .order-facts dd { margin:2px 0 0; font-weight:600; overflow-wrap:anywhere; }
+    .order-facts .visit-time { grid-column:1/-1; background:var(--soft); border-left:3px solid var(--pine); border-radius:8px; padding:10px 12px; }
+    .order-facts .visit-time dd { color:var(--ink); font-size:18px; }
+    .order-search { margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+    .order-search .actions button { margin:0; flex-basis:100px; }
     .payment-report { white-space:pre-wrap; font-size:14px; line-height:1.65; }
     body {
       min-height:100vh;
@@ -739,7 +746,14 @@
     input.type = 'file';
     input.accept = '*/*';
     const note = noteInput();
-    const send = button('Chekni yuborish', () => uploadReceipt(input.files[0], endpoint, box, note.value.trim(), picker));
+    const send = button('Chekni yuborish', async () => {
+      send.disabled = true;
+      try {
+        await uploadReceipt(input.files[0], endpoint, box, note.value.trim(), picker);
+      } finally {
+        send.disabled = false;
+      }
+    });
     box.append(filePicker(input, '📎 Chek faylini tanlang'), note, send);
     return box;
   };
@@ -774,20 +788,22 @@
       panel.append(el('div', 'Buyurtma to‘lovi sozlanmaguncha yangi buyurtma yuborib bo‘lmaydi.', 'notice error'));
       return panel;
     }
+    const locationButton = button(bootstrap.order_location ? 'Joylashuvni o‘zgartirish' : '📍 Telegram orqali joylashuv yuborish', async () => {
+      locationButton.disabled = true;
+      try {
+        await api('/api/location/request', {method: 'POST'});
+        showInline(panel, 'Bot chatiga qayting va 📎 orqali joylashuvni yuboring.', false);
+        tg?.close?.();
+      } catch (error) {
+        showInline(panel, error.message);
+      } finally {
+        locationButton.disabled = false;
+      }
+    }, bootstrap.order_location ? 'secondary' : '');
     if (!bootstrap.order_location) {
-      const locationButton = button('📍 Telegram xaritasida lokatsiyani tanlash', async () => {
-        locationButton.disabled = true;
-        try {
-          await api('/api/location/request', {method: 'POST'});
-          tg?.close();
-        } catch (error) {
-          showInline(panel, error.message);
-          locationButton.disabled = false;
-        }
-      });
       panel.append(
-        el('p', 'Buyurtma berish uchun avval Telegram xaritasidan aniq manzil lokatsiyasini yuboring.'),
-        el('p', 'Tugmani bosgach Mini App yopiladi. Bot chatida lokatsiyani tanlab yuboring, so‘ng “Buyurtmani davom ettirish” tugmasi orqali qayting.'),
+        el('p', 'Tugmani bosing. Bot chatida 📎 → Joylashuv orqali xaritadan buyurtma manzilini tanlab yuboring.'),
+        el('p', 'GPS ishlamasa, «Qo‘lda tanlang»ni bosing yoki koordinatalarni botga matn bilan yuboring. Keyin «Buyurtmani davom ettirish» tugmasini bosing.', 'notice'),
         locationButton,
       );
       return panel;
@@ -807,8 +823,9 @@
     note.placeholder = 'Ixtiyoriy';
     const locationBox = el('div', undefined, 'field');
     locationBox.append(
-      el('span', 'Telegram xaritasidan olingan lokatsiya'),
+      el('span', 'Buyurtma joylashuvi'),
       el('span', `${bootstrap.order_location.latitude.toFixed(5)}, ${bootstrap.order_location.longitude.toFixed(5)}`, 'location-status'),
+      locationButton,
     );
     form.append(
       locationBox,
@@ -942,7 +959,7 @@
         await refreshBootstrap();
         notice = result.notification_warning || busy
           ? result.message
-          : `Buyurtma #${result.order.id} yaratildi. Quyida karta turini tanlang va to‘lov chekini yuboring.`;
+          : `Buyurtma #${result.order.order_number} yaratildi. Quyida karta turini tanlang va to‘lov chekini yuboring.`;
         noticeIsError = Boolean(result.notification_warning);
         activeTab = 'activity';
         render();
@@ -1372,6 +1389,10 @@
     return panel;
   };
   const orderStatusLabel = (order) => {
+    if (order.visit_answer === 'Yo‘q') return 'Buyurtmachi Qorbobo kelmaganini bildirdi';
+    if (order.visit_answer === 'Kutilmoqda') return 'Buyurtmachi tasdig‘i kutilmoqda';
+    if (order.arrived_at && order.status === 'Qayta ishlashga tayyor') return 'Qorbobo yetib keldi';
+    if (order.arrived_at && order.status === 'Bekor qilindi') return 'Buyurtma bajarilmadi';
     switch (order.status) {
       case 'Yakunlandi': return 'Bajarildi';
       case 'Qayta ishlashga tayyor': return 'Bajarishga tayyor';
@@ -1387,29 +1408,54 @@
     return order.status || 'Holat ko‘rsatilmagan';
   };
   const visitLabel = value => (value || '').replace(/(\d{4})-(\d{2})-(\d{2})T(\d\d:\d\d)/g, '$3.$2.$1, $4');
+  const orderFacts = (order, admin = false) => {
+    const facts = el('dl', undefined, 'order-facts');
+    const add = (label, value, cls) => {
+      if (value === null || value === undefined || value === '') return;
+      const pair = el('div', undefined, cls);
+      pair.append(el('dt', label), el('dd', String(value)));
+      facts.append(pair);
+    };
+    add('Buyurtma bajarilish vaqti', visitLabel(order.date_time) || 'Belgilanmagan', 'visit-time');
+    add('Xizmat turi', order.service_type);
+    add('Qorbobo', order.courier_name || (order.courier_id ? 'Tanlangan' : 'Biriktirilmagan'));
+    if (admin) add('Qorbobo Telegram ID', order.courier_id);
+    add('Kiyim rangi', order.color);
+    if (order.arrived_at) add('Yetib kelgan vaqt (Toshkent)', new Date(order.arrived_at * 1000)
+      .toLocaleString('uz-UZ', {timeZone: 'Asia/Tashkent', hour12: false}));
+    if (order.visit_answer) add('Qorbobo uyingizga keldimi?', order.visit_answer);
+    add('Hudud', order.area);
+    add('Tashrif manzili', order.address);
+    add('Buyurtmachi', order.customer_name);
+    if (admin) add('Buyurtmachi Telegram ID', order.customer_id);
+    add('Telefon', order.phone);
+    if (order.service_price) add('Xizmat narxi', order.service_price.toLocaleString('uz-UZ') + ' so‘m');
+    add('Buyurtma boji' + (order.fee_percent ? ' (' + order.fee_percent + '%)' : ''),
+        order.fee_amount.toLocaleString('uz-UZ') + ' so‘m');
+    if (admin) {
+      add('Chek izohi', order.receipt_note);
+      add('Bojni qaytarish holati', order.refund_status);
+    }
+    return facts;
+  };
   const orderCard = (order, role) => {
     const card = el('article', undefined, 'order-item');
     const statusLabel = orderStatusLabel(order);
     const badge = el('span', statusLabel, 'status');
-    if (order.status === 'Yakunlandi') badge.classList.add('completed');
+    if (order.visit_answer === 'Yo‘q') badge.classList.add('rejected');
+    else if (order.visit_answer === 'Kutilmoqda') badge.classList.add('pending');
+    else if (order.status === 'Yakunlandi') badge.classList.add('completed');
     else if (['Bekor qilindi', 'Rad etildi'].includes(order.status) || statusLabel.endsWith('rad etildi')) badge.classList.add('rejected');
     else if (order.status !== 'Qayta ishlashga tayyor') badge.classList.add('pending');
-    card.append(el('h5', `🎁 Buyurtma #${order.id}`), badge);
-    const details = [order.area, order.color].filter(Boolean).join(' · ');
-    if (details) card.append(el('p', details));
+    card.append(el('h5', `🎁 Buyurtma #${order.order_number}`), badge);
+    card.append(orderFacts(order));
     if (order.service_price) {
-      card.append(el('p', `Qorbobo xizmat narxi: ${order.service_price} so‘m`));
-      card.append(el('p', `Buyurtma boji (${order.fee_percent}%): ${order.fee_amount} so‘m`));
       if (role === 'buyurtmachi') {
         card.append(el('p', 'Xizmat narxining qolgan qismi ijrochi bilan alohida hisob-kitob qilinadi.'));
       }
     }
-    const visit = [visitLabel(order.date_time), order.address].filter(Boolean).join(' · ');
     showNotes(card, order);
     if (role === 'buyurtmachi' && order.receipt_note) card.append(el('p', 'Chek izohi: ' + order.receipt_note));
-    if (visit) card.append(el('p', visit));
-    if (order.customer_name) card.append(el('p', `Buyurtmachi: ${order.customer_name}`));
-    if (order.phone) card.append(el('p', `Telefon: ${order.phone}`));
     if (order.latitude !== null && order.longitude !== null) {
       const link = el('a', '📍 Xarita lokatsiyasi', 'map-link');
       link.href = `https://maps.google.com/?q=${order.latitude},${order.longitude}`;
@@ -1426,9 +1472,9 @@
         chatButton.disabled = true;
         try {
           const result = await api(`/api/orders/${order.id}/chat`, {method: 'POST'});
-          notice = result.message;
-          noticeIsError = false;
-          tg?.close();
+          showInline(card, result.message, false);
+          chatButton.textContent = 'Yozishma botda ochildi';
+          tg?.close?.();
         } catch (error) {
           showInline(card, error.message);
           chatButton.disabled = false;
@@ -1473,16 +1519,33 @@
     }
     if (role === 'kuryer' && order.status === 'Qayta ishlashga tayyor') {
       const actions = el('div', undefined, 'actions');
-      actions.append(button('✅ Bajarildi', () => updateOrderStatus(order.id, 'Yakunlandi', card, actions)));
+      if (!order.arrived_at) {
+        actions.append(button('📍 Yetib keldim', () => updateOrderStatus(order.id, 'Yetib keldim', card, actions)));
+      } else {
+        actions.append(button('✅ Buyurtma bajarildi', () => updateOrderStatus(order.id, 'Yakunlandi', card, actions)));
+      }
       const reason = noteInput();
-      card.append(makeField('Bekor qilish izohi (ixtiyoriy)', reason));
-      actions.append(button('❌ Bekor qilish', () => updateOrderStatus(order.id, 'Bekor qilindi', card, actions, reason.value), 'secondary'));
+      const cancel = el('div');
+      cancel.hidden = true;
+      cancel.append(makeField('Sabab (ixtiyoriy)', reason));
+      const failed = order.arrived_at ? 'Bajarilmadi' : 'Bekor qilindi';
+      cancel.style.width = '100%';
+      const confirmFailure = button(order.arrived_at ? 'Bajarilmaganini tasdiqlash' : 'Bekor qilishni tasdiqlash',
+        () => updateOrderStatus(order.id, failed, card, actions, reason.value), 'secondary');
+      confirmFailure.style.width = '100%';
+      cancel.append(confirmFailure);
+      actions.append(button(order.arrived_at ? '❌ Buyurtma bajarilmadi' : 'Bekor qilish', () => {
+        cancel.hidden = !cancel.hidden;
+        actions.firstElementChild.hidden = !cancel.hidden;
+        if (!cancel.hidden) reason.focus();
+      }, 'secondary'));
+      actions.append(cancel);
       card.append(actions);
     }
     return card;
   };
   const updateOrderStatus = async (orderId, status, container, actions, note = '') => {
-    for (const control of actions.children) control.disabled = true;
+    for (const control of actions.querySelectorAll('button')) control.disabled = true;
     try {
       const result = await api(`/api/courier/orders/${orderId}/status`, {
         method: 'POST',
@@ -1493,13 +1556,16 @@
         const index = orders.findIndex(order => order.id === orderId);
         if (index !== -1) orders[index] = result.order;
       }
-      notice = `Buyurtma holati yangilandi · ${orderStatusLabel(result.order)}.`;
-      noticeIsError = Boolean(result.notification_warning);
-      if (noticeIsError) notice += ' Ayrim Telegram bildirishnomalari yetkazilmadi.';
-      render();
+      const replacement = orderCard(result.order, 'kuryer');
+      container.replaceWith(replacement);
+      if (result.notification_warning) {
+        showInline(replacement, 'Holat saqlandi, lekin ayrim Telegram xabarlari yetkazilmadi.');
+      } else {
+        replacement.querySelector('.status').scrollIntoView({block: 'nearest'});
+      }
     } catch (error) {
       showInline(container, error.message);
-      for (const control of actions.children) control.disabled = false;
+      for (const control of actions.querySelectorAll('button')) control.disabled = false;
     }
   };
   const renderActivity = () => {
@@ -1542,7 +1608,7 @@
       const card = el('article', undefined, 'admin-card');
       card.append(el('h3', payment.type === 'courier_fee'
         ? '🎅 Tizim boji'
-        : `🧾 Buyurtma #${payment.order_id} to‘lovi`));
+        : `🧾 Buyurtma #${payment.order_number} to‘lovi`));
       if (!payment.report) card.append(el('p', `To‘lovchi: ${payment.payer}${payment.route ? ` · ${payment.route}` : ''}`));
       if (!payment.report) card.append(el('p', `Summa: ${payment.amount} so‘m · Holat: ${payment.status}`));
       if (!payment.report && payment.payment_at) {
@@ -1674,7 +1740,7 @@
     }
     for (const refund of adminDashboard.refunds) {
       const card = el('article', undefined, 'admin-card');
-      card.append(el('h3', `Buyurtma #${refund.id} · ${refund.customer_name}`));
+      card.append(el('h3', `Buyurtma #${refund.order_number} · ${refund.customer_name}`));
       card.append(el('p', `Telegram ID: ${refund.user_id} · Qaytariladigan summa: ${refund.amount} so‘m`));
       card.append(el('p', `So‘rov: ${new Date(refund.requested_at * 1000).toLocaleString('uz-UZ')}`));
       card.append(el('div', 'Mablag‘ni admin kartadan qo‘lda qaytargach tasdiqlang.', 'notice'));
@@ -1709,17 +1775,64 @@
     }
   };
   const renderAdminOrders = (panel) => {
-    panel.append(el('h3', 'Faol buyurtmalar'));
-    if (!adminDashboard.orders.length) panel.append(el('div', 'Faol buyurtma yo‘q.', 'empty'));
-    for (const order of adminDashboard.orders) {
+    const search = el('form', undefined, 'order-search');
+    const input = el('input');
+    input.type = 'search';
+    input.inputMode = 'numeric';
+    input.placeholder = 'Masalan, 123456';
+    const controls = el('div', undefined, 'actions');
+    const find = el('button', 'Qidirish');
+    find.type = 'submit';
+    const results = el('div');
+    results.setAttribute('aria-live', 'polite');
+    const showActive = () => {
+      results.replaceChildren(el('h3', 'Faol buyurtmalar'));
+      if (!adminDashboard.orders.length) results.append(el('div', 'Faol buyurtma yo‘q.', 'empty'));
+      for (const order of adminDashboard.orders) results.append(adminOrderCard(order));
+    };
+    let lookup = 0;
+    const clear = () => {
+      ++lookup;
+      input.value = '';
+      find.disabled = false;
+      showActive();
+    };
+    input.addEventListener('input', () => {
+      ++lookup;
+      find.disabled = false;
+      if (!input.value) showActive();
+      else results.replaceChildren();
+    });
+    controls.append(find, button('Tozalash', clear, 'secondary'));
+    search.append(makeField('Buyurtma raqami bo‘yicha qidirish', input), controls);
+    panel.append(search, results);
+    search.addEventListener('submit', async event => {
+      event.preventDefault();
+      const number = input.value.trim().replace(/^#/, '');
+      if (!/^[1-9][0-9]{5}$/.test(number)) {
+        results.replaceChildren(el('p', 'Olti xonali buyurtma raqamini kiriting.', 'notice error'));
+        return;
+      }
+      const id = ++lookup;
+      find.disabled = true;
+      results.replaceChildren(el('p', 'Buyurtma qidirilmoqda…'));
+      try {
+        const result = await api('/api/admin/orders/search?number=' + number);
+        if (id === lookup) results.replaceChildren(adminOrderCard(result.order));
+      } catch (error) {
+        if (id === lookup) results.replaceChildren(el('p', error.message, 'notice error'));
+      } finally {
+        if (id === lookup) find.disabled = false;
+      }
+    });
+    showActive();
+  };
+  const adminOrderCard = order => {
       const card = el('article', undefined, 'admin-card');
-      card.append(el('h3', `🎁 Buyurtma #${order.id} · ${orderStatusLabel(order)}`));
-      card.append(el('p', [order.service_type, order.area, order.color].filter(Boolean).join(' · ')));
-      card.append(el('p', `Tashrif: ${visitLabel(order.date_time)} · ${order.address}`));
-      card.append(el('p', `Buyurtmachi: ${order.customer_name || ''} · ${order.phone || ''}`));
+      card.append(el('h3', '🎁 Buyurtma #' + order.order_number),
+        el('span', orderStatusLabel(order), 'status'), orderFacts(order, true));
       showNotes(card, order);
       if (order.status === 'Vaqt tasdiqlanishi kutilmoqda') {
-        card.append(el('p', 'Qorbobo ID ' + order.courier_id + ' · Band vaqt uchun so‘rov'));
         card.append(el('p', 'So‘rov paytidagi to‘qnashuv: ' + visitLabel(order.time_conflict)));
         const actions = el('div', undefined, 'actions');
         card.append(actions);
@@ -1764,7 +1877,7 @@
               await submitAdminAction(`/api/admin/orders/${order.id}/assign`, {
                 profile_id: Number(select.value),
               });
-              notice = `Buyurtma #${order.id} uchun Qorbobo biriktirildi.`;
+              notice = `Buyurtma #${order.order_number} uchun Qorbobo biriktirildi.`;
               noticeIsError = false;
               render();
             } catch (error) {
@@ -1776,8 +1889,7 @@
           card.append(el('div', 'Bu hudud va xizmat turi uchun tasdiqlangan Qorbobo yo‘q.', 'notice'));
         }
       }
-      panel.append(card);
-    }
+      return card;
   };
   const renderAdminCouriers = (panel) => {
     panel.append(el('h3', 'Tasdiqlangan Qorbobolar'));
